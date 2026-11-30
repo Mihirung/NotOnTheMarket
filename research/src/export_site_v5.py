@@ -130,8 +130,17 @@ def live_clock(live_dir, today=None):
     read = today.year * 12 + today.month
     shift, year = P2.clock(day)
     late = {int(k[:4]) * 12 + int(k[5:]) - 1 + shift: round(1 / max(q, 0.2), 3) for k, q in info.get("registered_share", {}).items() if q < 1}
+    # the site's "notices to" date is the newest notice held, not today: a download that fails leaves it behind
+    newest, listing = None, Path(live_dir).parent / "gazette" / "listing.jsonl"
+    if listing.exists():
+        with open(listing) as fh:
+            for line in fh:
+                p = json.loads(line).get("published")
+                if p and (newest is None or p > newest):
+                    newest = p
+    notices_to = min(today, dt.date.fromisoformat(newest)) if newest else today
     return {"sales_to": info["last_month"], "sales_read_on": info["read_on"], "scored_on": day.isoformat(),
-            "notices_to": today.isoformat(), "shift": shift, "year": year, "read": read,
+            "notices_to": notices_to.isoformat(), "shift": shift, "year": year, "read": read,
             "ahead": read - (day.year * 12 + day.month - 1), "late": late}
 
 
