@@ -107,14 +107,18 @@ def _median_table(codes, yi, price, n_codes):
 
 
 class Panel:
-    def __init__(self, tx_path, verbose=True, shift=0, late=None):
+    def __init__(self, tx_path, verbose=True, shift=0, late=None, fill_new=False):
         """`shift` moves every date on by that many months (see clock()); sales after the last year (Y1) are
         dropped, as they are not known on the scoring day. `late` is for the newest months of an up-to-date
         table, whose sales are only part registered: {month (year * 12 + month - 1, after the shift): weight},
         and each sale of such a month then counts as `weight` sales in every local and national count, so
         that the counts read as they will once the rest are registered. None of these changes the research
         table (shift 0, to 2019, no weights). A month's weight may instead be {postcode area: weight}, with ""
-        for the areas not named: registration runs at different speeds in different parts of the country."""
+        for the areas not named: registration runs at different speeds in different parts of the country.
+        `fill_new`: new-build sales reach the register up to a year late, so while the newest year holds under
+        half the year before's new builds nationally, each place's newest-year new builds (and the sales they
+        are part of) are taken to be the year before's. Use it with `late` weights worked out on resales. True
+        fills the last year (Y1); a year (in the panel's clock) fills that one instead."""
         say = (lambda *a: print(*a, flush=True)) if verbose else (lambda *a: None)
         cols = ["key", "year", "month", "price", "ptype", "is_new", "leasehold", "outcode", "postcode"]
         tx = tx_path[cols].copy() if isinstance(tx_path, pd.DataFrame) else pd.read_parquet(tx_path, columns=cols)
@@ -184,15 +188,31 @@ class Panel:
         # ---- dense context tables ------------------------------------------
         first = ~same_prev
         new = self.is_new.astype("float64") * (w if late else 1.0)
-        self.d_sales_cs = _cs(_dense(self.oc, yi, n_oc, **cnt))
-        self.d_new_cs = _cs(_dense(self.oc, yi, n_oc, weights=new, dtype="float32" if late else "int32"))
-        self.d_stock = np.cumsum(_dense(self.oc[first], yi[first], n_oc), axis=1)
-        self.s_sales_cs = _cs(_dense(sec, yi, n_sec, **cnt))
-        self.s_stock = np.cumsum(_dense(sec[first], yi[first], n_sec), axis=1)
+        d_sales = _dense(self.oc, yi, n_oc, **cnt)
+        d_new = _dense(self.oc, yi, n_oc, weights=new, dtype="float32" if late else "int32")
+        s_sales = _dense(sec, yi, n_sec, **cnt)
         p_sales = _dense(self.pc, yi, n_pc, **(cnt or dict(dtype="int16")))
+        p_new = _dense(self.pc, yi, n_pc, weights=new, dtype="float32" if late else "int16")
+        self.new_filled = 0.0
+        L = (Y1 if fill_new is True else int(fill_new or Y1)) - Y0       # the newest year, or the one named
+        if fill_new and L >= 1 and d_new[:, L].sum() < 0.5 * d_new[:, L - 1].sum():
+            # new-build sales reach the register up to a year late: while the newest year holds under half the
+            # year before's, each place's newest-year new builds are taken to be the year before's
+            s_new = _dense(sec, yi, n_sec, weights=new, dtype="float32")
+            for sales, nw in ((d_sales, d_new), (s_sales, s_new), (p_sales, p_new)):
+                add = np.maximum(nw[:, L - 1] - nw[:, L], 0).astype(nw.dtype)
+                nw[:, L] += add; sales[:, L] += add.astype(sales.dtype)
+                if sales is d_sales:
+                    self.new_filled = float(add.sum())
+            del s_new
+            say(f"new builds of the newest year taken as the year before's: {self.new_filled:,.0f} added")
+        self.d_sales_cs = _cs(d_sales); self.d_new_cs = _cs(d_new); del d_sales, d_new
+        self.d_stock = np.cumsum(_dense(self.oc[first], yi[first], n_oc), axis=1)
+        self.s_sales_cs = _cs(s_sales); del s_sales
+        self.s_stock = np.cumsum(_dense(sec[first], yi[first], n_sec), axis=1)
         self.p_sales_cs = _cs(p_sales); del p_sales
         self.p_stock = np.cumsum(_dense(self.pc[first], yi[first], n_pc, dtype="int16"), axis=1).astype("int16")
-        self.p_new_cs = _cs(_dense(self.pc, yi, n_pc, weights=new, dtype="float32" if late else "int16"))
+        self.p_new_cs = _cs(p_new); del p_new
         pfy = np.full(n_pc, Y1 + 1, dtype="int32"); np.minimum.at(pfy, self.pc, self.year); self.p_first_year = pfy
         say("medians...")
         self.d_med = _median_table(self.oc, yi, self.price, n_oc)
@@ -200,6 +220,7 @@ class Panel:
         nat = pd.DataFrame({"y": yi, "p": self.price}).groupby("y")["p"]
         self.n_med = nat.median().reindex(range(NY)).to_numpy()
         self.n_sales = np.bincount(yi, weights=w, minlength=NY).astype("float64")
+        self.n_sales[L] += self.new_filled
         say("price percentiles...")
         self.price_pct = (pd.DataFrame({"d": self.oc, "y": yi, "p": self.price})
                           .groupby(["d", "y"], sort=False)["p"].rank(pct=True).to_numpy().astype("float32"))
