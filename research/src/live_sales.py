@@ -44,6 +44,24 @@ def registered(ym):
     return {last - k: round(min(1.0, float(n[last - k - lo] / max(n[last - k - 12 - lo], 1))), 3) for k in range(6)}
 
 
+def registered_by_area(ym, outcode, k_shrink=300):
+    """As registered(), for each postcode area: {month: {area: share}}. Registration runs at different speeds in
+    different parts of the country (London's newest months are less complete than the rest), and one national
+    share counts the fast areas up too far and the slow ones too little. An area with few sales is pulled toward
+    the national share, as if `k_shrink` of its sales had come in at that rate. `outcode` is the sales' outcode
+    column (categorical)."""
+    import panel2 as P2
+    nat = registered(ym)
+    oc_area, areas = pd.factorize(P2.area_of_outcodes(outcode.cat.categories))   # outcode -> area number, area names
+    a_of = oc_area[outcode.cat.codes.to_numpy()]
+    out = {}
+    for m, q in nat.items():
+        a = np.bincount(a_of[ym == m], minlength=len(areas)); b = np.bincount(a_of[ym == m - 12], minlength=len(areas))
+        s = np.minimum(1.0, (a + k_shrink * q) / (b + k_shrink))
+        out[m] = {str(n): round(float(x), 3) for n, x in zip(areas, s)}
+    return out
+
+
 def published():
     """When the Land Registry last reissued this year's file (its Last-Modified header)."""
     r = subprocess.run(["curl", "-sS", "--fail", "-I", "-A", "research-client/1.0", URL.format(y=dt.date.today().year)],

@@ -54,6 +54,11 @@ def set_last_year(y1):
     Y1 = int(y1); NY = Y1 - Y0 + 1
 
 
+def area_of_outcodes(outcodes):
+    """The postcode area of each outcode ("EX4" -> "EX")."""
+    return pd.Series(np.asarray(outcodes).astype(str)).str.extract(r"^([A-Z]+)")[0].fillna("").to_numpy()
+
+
 def clock(day):
     """(shift, score_year) that put a scoring day on 1 January: every date is moved on by `shift` months, so the
     twelve months before the first of `day`'s month become a calendar year and every feature reads a full one."""
@@ -108,7 +113,8 @@ class Panel:
         table, whose sales are only part registered: {month (year * 12 + month - 1, after the shift): weight},
         and each sale of such a month then counts as `weight` sales in every local and national count, so
         that the counts read as they will once the rest are registered. None of these changes the research
-        table (shift 0, to 2019, no weights)."""
+        table (shift 0, to 2019, no weights). A month's weight may instead be {postcode area: weight}, with ""
+        for the areas not named: registration runs at different speeds in different parts of the country."""
         say = (lambda *a: print(*a, flush=True)) if verbose else (lambda *a: None)
         cols = ["key", "year", "month", "price", "ptype", "is_new", "leasehold", "outcode", "postcode"]
         tx = tx_path[cols].copy() if isinstance(tx_path, pd.DataFrame) else pd.read_parquet(tx_path, columns=cols)
@@ -121,9 +127,17 @@ class Panel:
         w = None
         if late:
             ym = tx["year"].to_numpy().astype("int64") * 12 + tx["month"].to_numpy() - 1
-            w = np.ones(len(tx))
+            w = np.ones(len(tx)); oc_area = None
             for k, v in late.items():
-                w[ym == int(k)] = float(v)
+                m = ym == int(k)
+                if isinstance(v, dict):                   # by postcode area
+                    if oc_area is None:
+                        oc_area = area_of_outcodes(tx["outcode"].cat.categories)
+                        oc_codes = tx["outcode"].cat.codes.to_numpy()
+                    by_oc = np.array([float(v.get(a, v.get("", 1.0))) for a in oc_area])
+                    w[m] = by_oc[oc_codes[m]]
+                else:
+                    w[m] = float(v)
         cnt = dict(weights=w, dtype="float32") if late else {}
         say(f"transactions {len(tx):,}")
         self.key = tx["key"].to_numpy()
