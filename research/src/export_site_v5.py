@@ -129,7 +129,14 @@ def live_clock(live_dir, today=None):
     today = today or dt.date.today()
     read = today.year * 12 + today.month
     shift, year = P2.clock(day)
-    late = {int(k[:4]) * 12 + int(k[5:]) - 1 + shift: round(1 / max(q, 0.2), 3) for k, q in info.get("registered_share", {}).items() if q < 1}
+    # the newest months' registered share, worked out on resales: new builds reach the register up to a year
+    # late, so they would pull every month's share down and count resales up for them; the panel takes the
+    # newest year's new builds as the year before's instead (fill_new). Read off the sale table, so a week with
+    # no new Land Registry file still gets it. outputs/signals/LIVE_LEVEL.md has the tests.
+    import live_sales as LS
+    t = pd.read_parquet(Path(live_dir) / "transactions.parquet", columns=["year", "month", "is_new"])
+    ym = (t.year.to_numpy().astype("int64") * 12 + t.month.to_numpy() - 1)[~t.is_new.to_numpy()]; del t
+    late = {m + shift: round(1 / max(q, 0.2), 3) for m, q in LS.registered(ym).items() if q < 1}
     # the site's "notices to" date is the newest notice held, not today: a download that fails leaves it behind
     newest, listing = None, Path(live_dir).parent / "gazette" / "listing.jsonl"
     if listing.exists():
@@ -141,7 +148,7 @@ def live_clock(live_dir, today=None):
     notices_to = min(today, dt.date.fromisoformat(newest)) if newest else today
     return {"sales_to": info["last_month"], "sales_read_on": info["read_on"], "scored_on": day.isoformat(),
             "notices_to": notices_to.isoformat(), "shift": shift, "year": year, "read": read,
-            "ahead": read - (day.year * 12 + day.month - 1), "late": late}
+            "ahead": read - (day.year * 12 + day.month - 1), "late": late, "fill_new": True}
 
 
 def live(model_path, deploy_json, cache_dir, second_json=None, live_dir="research/data/live"):
@@ -169,7 +176,8 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
         P2.set_last_year(year - 1); NS.go_live(live_dir)
         tx_path = str(Path(live_dir) / "transactions.parquet")
         print(f"live: sales to {when['sales_to']}, scored on {when['scored_on']}, notices to {when['notices_to']}", flush=True)
-    panel = P2.Panel(tx_path, shift=when["shift"] if when else 0, late=when["late"] if when else None)
+    panel = P2.Panel(tx_path, shift=when["shift"] if when else 0, late=when["late"] if when else None,
+                     fill_new=bool(when and when.get("fill_new")))
     if when:
         panel.ahead = when["ahead"]
     Y0, full_features = P2.Y0, P2.full_features

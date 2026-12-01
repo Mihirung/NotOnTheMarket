@@ -62,4 +62,4 @@ run python research/src/export_site_v5.py export $CACHE research/data/geo_postco
     research/outputs/national research/outputs/lab research/outputs/site5
 run python research/src/export_travel.py research/outputs/site5
 step "refresh finished"
-grep -E "^live:|scored homes have a notice|owned homes scored|NOT READ|nothing new|no certificate token|listed, " "$LOG" | tail -10
+grep -E "^live:|taken as the year before|scored homes have a notice|owned homes scored|NOT READ|nothing new|no certificate token|listed, " "$LOG" | tail -10

@@ -120,7 +120,8 @@ def main():
     info = {"read_on": dt.date.today().isoformat(), "published": stamp, "sales": int(len(allx)), "homes": int(allx.key.nunique()),
             "last_month": name(last),
             "sales_in_each_of_the_last_six_months": {name(m): int(by.get(m, 0)) for m in range(last - 5, last + 1)},
-            "registered_share": {name(m): q for m, q in sorted(registered(ym.to_numpy()).items())}}
+            "registered_share": {name(m): q for m, q in sorted(registered(ym.to_numpy()[~allx.is_new.to_numpy()]).items())},
+            "registered_share_of": "resales"}
     json.dump(info, open(info_f, "w"), indent=1)
     print(json.dumps(info), flush=True)
 
