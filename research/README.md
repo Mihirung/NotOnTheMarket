@@ -292,6 +292,9 @@ python src/listed_truth.py                      # which later sellers were alrea
 python src/stack_late.py                        # the deployed model plus a second step, judged on homes not yet listed
 python src/screen_facts.py                      # past intent and home facts from the certificates
 python src/stack_late.py facts
+python src/planit_fetch.py data/planning        # planning applications, 2003-2019, a night's allowance at a time
+python src/planning_link.py                     # join them to homes with a sale record
+python src/screen_planning.py                   # do they help on homes not yet listed? (Dec 2026: no clear gain)
 python src/gazette_fetch.py data/gazette deceased days 12 2016
 python src/gazette_test.py deceased             # do homes in a deceased-estate notice sell soon after?
 

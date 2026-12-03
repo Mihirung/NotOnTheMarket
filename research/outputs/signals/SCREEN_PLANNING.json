@@ -1,0 +1,348 @@
+{
+ "first_step": "+HOUSE+AREA+PD@100.npy",
+ "share_covered": 0.2967,
+ "councils": 80,
+ "rows": 769001,
+ "later_sellers": 29706,
+ "what_the_columns_say": [
+  {
+   "homes": "all covered homes",
+   "home_years": 769001,
+   "sells_later": 0.0386,
+   "nine_months_out": 0.0285,
+   "first_step_said": 0.0416
+  },
+  {
+   "homes": "no application since buying",
+   "home_years": 680639,
+   "sells_later": 0.0398,
+   "nine_months_out": 0.0293,
+   "first_step_said": 0.0422
+  },
+  {
+   "homes": "an application since buying",
+   "home_years": 88362,
+   "sells_later": 0.0294,
+   "nine_months_out": 0.0224,
+   "first_step_said": 0.0372
+  },
+  {
+   "homes": "latest still pending",
+   "home_years": 2390,
+   "sells_later": 0.0312,
+   "nine_months_out": 0.0218,
+   "first_step_said": 0.0345
+  },
+  {
+   "homes": "latest approved",
+   "home_years": 79317,
+   "sells_later": 0.0292,
+   "nine_months_out": 0.0223,
+   "first_step_said": 0.0374
+  },
+  {
+   "homes": "latest approved, lodged in the last 12 months",
+   "home_years": 9204,
+   "sells_later": 0.0267,
+   "nine_months_out": 0.0205,
+   "first_step_said": 0.0366
+  },
+  {
+   "homes": "latest refused",
+   "home_years": 5101,
+   "sells_later": 0.0297,
+   "nine_months_out": 0.0222,
+   "first_step_said": 0.0361
+  },
+  {
+   "homes": "latest withdrawn",
+   "home_years": 1522,
+   "sells_later": 0.0384,
+   "nine_months_out": 0.0283,
+   "first_step_said": 0.0358
+  },
+  {
+   "homes": "latest a big extension",
+   "home_years": 54533,
+   "sells_later": 0.0296,
+   "nine_months_out": 0.0224,
+   "first_step_said": 0.0374
+  },
+  {
+   "homes": "latest a loft",
+   "home_years": 11469,
+   "sells_later": 0.0262,
+   "nine_months_out": 0.0198,
+   "first_step_said": 0.0372
+  },
+  {
+   "homes": "latest a new home on the plot",
+   "home_years": 1466,
+   "sells_later": 0.0457,
+   "nine_months_out": 0.0368,
+   "first_step_said": 0.036
+  },
+  {
+   "homes": "latest a conversion to flats",
+   "home_years": 438,
+   "sells_later": 0.0194,
+   "nine_months_out": 0.016,
+   "first_step_said": 0.0355
+  },
+  {
+   "homes": "latest a lawful development certificate",
+   "home_years": 3726,
+   "sells_later": 0.0315,
+   "nine_months_out": 0.0231,
+   "first_step_said": 0.0398
+  },
+  {
+   "homes": "latest minor works",
+   "home_years": 19622,
+   "sells_later": 0.0302,
+   "nine_months_out": 0.0229,
+   "first_step_said": 0.0374
+  },
+  {
+   "homes": "applications before the owner bought",
+   "home_years": 32335,
+   "sells_later": 0.0364,
+   "nine_months_out": 0.026,
+   "first_step_said": 0.0385
+  }
+ ],
+ "gain_share": {
+  "2017": {
+   "model": 0.151,
+   "tenure": 0.025,
+   "months_owned": 0.142,
+   "anchored": 0.0,
+   "own_sale_12m": 0.001,
+   "own_sale_24m": 0.0,
+   "own_rent": 0.0,
+   "own_other_12m": 0.0,
+   "own_cert_age": 0.045,
+   "pool_sale_3m": 0.003,
+   "pool_sale_6m": 0.003,
+   "pool_sale_12m": 0.008,
+   "pool_sale_24m": 0.024,
+   "pool_sales_6m": 0.014,
+   "pool_sales_12m": 0.019,
+   "pool_homes": 0.054,
+   "pool_share_6m": 0.021,
+   "pool_share_12m": 0.023,
+   "homes_kind": 0.064,
+   "uprn_pc": 0.107,
+   "cert_rent_24m": 0.012,
+   "cert_other_12m": 0.008,
+   "own_n": 0.002,
+   "own_n_3y": 0.0,
+   "own_months": 0.038,
+   "own_approved": 0.004,
+   "own_refused": 0.001,
+   "own_withdrawn": 0.001,
+   "last_pending": 0.0,
+   "last_approved": 0.004,
+   "last_refused": 0.002,
+   "last_withdrawn": 0.0,
+   "last_big": 0.001,
+   "last_loft": 0.002,
+   "last_new_home": 0.0,
+   "last_split": 0.0,
+   "last_lawful": 0.0,
+   "last_listed": 0.0,
+   "last_outbuilding": 0.001,
+   "last_minor": 0.001,
+   "before_n": 0.002,
+   "pc_rate_2y": 0.075,
+   "sec_new_3y": 0.142
+  },
+  "2018": {
+   "model": 0.14,
+   "tenure": 0.023,
+   "months_owned": 0.14,
+   "anchored": 0.0,
+   "own_sale_12m": 0.0,
+   "own_sale_24m": 0.001,
+   "own_rent": 0.0,
+   "own_other_12m": 0.0,
+   "own_cert_age": 0.046,
+   "pool_sale_3m": 0.001,
+   "pool_sale_6m": 0.004,
+   "pool_sale_12m": 0.012,
+   "pool_sale_24m": 0.025,
+   "pool_sales_6m": 0.01,
+   "pool_sales_12m": 0.019,
+   "pool_homes": 0.064,
+   "pool_share_6m": 0.015,
+   "pool_share_12m": 0.023,
+   "homes_kind": 0.064,
+   "uprn_pc": 0.118,
+   "cert_rent_24m": 0.01,
+   "cert_other_12m": 0.003,
+   "own_n": 0.003,
+   "own_n_3y": 0.001,
+   "own_months": 0.039,
+   "own_approved": 0.003,
+   "own_refused": 0.001,
+   "own_withdrawn": 0.001,
+   "last_pending": 0.0,
+   "last_approved": 0.0,
+   "last_refused": 0.002,
+   "last_withdrawn": 0.0,
+   "last_big": 0.002,
+   "last_loft": 0.001,
+   "last_new_home": 0.0,
+   "last_split": 0.0,
+   "last_lawful": 0.0,
+   "last_listed": 0.0,
+   "last_outbuilding": 0.001,
+   "last_minor": 0.001,
+   "before_n": 0.002,
+   "pc_rate_2y": 0.077,
+   "sec_new_3y": 0.147
+  }
+ },
+ "bands": {
+  "all": {
+   "second step": 1.6476,
+   "with all": 1.6625,
+   "with own history": 1.6576,
+   "with before buying": 1.6505,
+   "with around": 1.6657,
+   "first step": 1.6918,
+   "gain": {
+    "with all": [
+     0.015,
+     -0.0122,
+     0.0421
+    ],
+    "with own history": [
+     0.01,
+     -0.0088,
+     0.0312
+    ],
+    "with before buying": [
+     0.0029,
+     -0.0184,
+     0.0233
+    ],
+    "with around": [
+     0.0181,
+     -0.0095,
+     0.0431
+    ]
+   },
+   "gain_nine_months_out": [
+    0.0087,
+    -0.0221,
+    0.04
+   ]
+  },
+  "t0_9": {
+   "second step": 1.5455,
+   "with all": 1.5697,
+   "with own history": 1.555,
+   "with before buying": 1.5616,
+   "with around": 1.5942,
+   "first step": 1.6167,
+   "gain": {
+    "with all": [
+     0.0242,
+     -0.0155,
+     0.0651
+    ],
+    "with own history": [
+     0.0095,
+     -0.0246,
+     0.0412
+    ],
+    "with before buying": [
+     0.0161,
+     -0.0129,
+     0.0449
+    ],
+    "with around": [
+     0.0487,
+     0.0046,
+     0.0911
+    ]
+   },
+   "gain_nine_months_out": [
+    0.0269,
+    -0.0184,
+    0.0707
+   ]
+  },
+  "t10_19": {
+   "second step": 1.4805,
+   "with all": 1.4846,
+   "with own history": 1.4836,
+   "with before buying": 1.4979,
+   "with around": 1.4792,
+   "first step": 1.528,
+   "gain": {
+    "with all": [
+     0.0041,
+     -0.0448,
+     0.0483
+    ],
+    "with own history": [
+     0.0031,
+     -0.0336,
+     0.0409
+    ],
+    "with before buying": [
+     0.0174,
+     -0.0144,
+     0.0499
+    ],
+    "with around": [
+     -0.0013,
+     -0.0445,
+     0.0352
+    ]
+   },
+   "gain_nine_months_out": [
+    -0.0155,
+    -0.0672,
+    0.0245
+   ]
+  },
+  "t20p": {
+   "second step": 1.3812,
+   "with all": 1.4005,
+   "with own history": 1.3481,
+   "with before buying": 1.3424,
+   "with around": 1.3528,
+   "first step": 1.3448,
+   "gain": {
+    "with all": [
+     0.0194,
+     -0.1279,
+     0.1604
+    ],
+    "with own history": [
+     -0.0331,
+     -0.1586,
+     0.0692
+    ],
+    "with before buying": [
+     -0.0387,
+     -0.1494,
+     0.0663
+    ],
+    "with around": [
+     -0.0283,
+     -0.1734,
+     0.1091
+    ]
+   },
+   "gain_nine_months_out": [
+    -0.1062,
+    -0.266,
+    0.0497
+   ]
+  }
+ }
+}
