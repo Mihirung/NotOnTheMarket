@@ -3,7 +3,7 @@ an approved job add to a home's value?
 
 Uses the applications planning_link.py joined to homes, the sale records,
 and the national model. The homes studied are every home with a sale record
-in the council areas fetched; years 2006 to 2019.
+in the council areas fetched in full; years 2006 to 2019.
 
   1. Timing      the yearly chance of a sale after an application, by what
                  happened to it (approved, refused, withdrawn, still
@@ -313,6 +313,10 @@ def main():
     t0 = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
     apps = pd.read_parquet(APPS)
+    import planning_signals as PS
+    part = PS.incomplete_councils()                 # councils still downloading would read as homes with no applications
+    say(f"applications {len(apps):,}; left out, councils not yet fetched in full: {int(apps.area_name.isin(part).sum()):,}")
+    apps = apps[~apps.area_name.isin(part)].reset_index(drop=True)
     R = {"applications": int(len(apps)), "council_areas": int(apps.area_name.nunique()),
          "linked_to_a_home_with_sales": int(apps.on_sale_record.sum()),
          "linked_share": round(float(apps.on_sale_record.mean()), 3)}
