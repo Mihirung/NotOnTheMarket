@@ -40,6 +40,7 @@ OUT = Path("research/outputs/planning")
 APPS = Path("research/data/planning/applications.parquet")
 Y_FROM, Y_TO = 2006, 2019
 NB, BOOT = 256, 200
+KEEP_T, KEEP_U = 2, 10          # one in two homes with an application, one in ten of the rest (weighted back)
 WORK = ["rear", "two_storey", "loft", "side", "wraparound", "basement", "garage", "outbuilding", "front", "extension"]
 JOB_ORDER = ["loft", "two_storey", "rear", "side", "wraparound", "basement", "garage", "outbuilding", "front",
              "extension", "new_home", "split", "listed", "lawful", "alterations", "windows", "boundary", "trees",
@@ -121,16 +122,17 @@ def risk_rows(apps, pcs):
     in_study = pd.Index(P.pc_names).isin(pcs)[P.pc]          # by postcode code: a hash lookup, not a string scan
     treated_keys = set(apps.key.dropna().astype("int64").tolist())
     k = P.key
-    sample = (np.abs(k) // 7) % 5 == 0                    # every home with an application, one in five of the rest
-    spells = np.nonzero(in_study & (np.isin(k, list(treated_keys)) | sample))[0]
+    treated = np.isin(k, list(treated_keys))
+    sample = np.where(treated, (np.abs(k) // 7) % KEEP_T == 0, (np.abs(k) // 7) % KEEP_U == 0)
+    spells = np.nonzero(in_study & sample)[0]
     rows, years, y = P.expand(spells, y_from=Y_FROM, y_to=Y_TO)
     key = P.key[rows]
-    w = np.where(np.isin(key, list(treated_keys)), 1.0, 5.0)
+    w = np.where(np.isin(key, list(treated_keys)), float(KEEP_T), float(KEEP_U))
     df = pd.DataFrame({"row": rows, "key": key, "year": years, "y": y, "w": w,
                        "tenure": years - P.year[rows], "ptype": np.array(list("DSTF"))[np.clip(P.ptype[rows], 0, 3)],
                        "leasehold": P.lease[rows], "price_pct": P.price_pct[rows],
                        "blk": ((np.abs(key) // 100) % NB).astype(int)})
-    say(f"{len(df):,} home-years ({int((df.w == 1).sum()):,} at homes with an application), sale rate {np.average(df.y, weights=df.w):.4f}")
+    say(f"{len(df):,} home-years ({int((df.w == KEEP_T).sum()):,} at homes with an application), sale rate {np.average(df.y, weights=df.w):.4f}")
     return P, df
 
 
@@ -141,9 +143,16 @@ def history(df, apps):
     a["sy"] = a.start.dt.year
     a["dy"] = a.decided.dt.year
     a = a[a.job.isin(JOB_ORDER)]
+    a["state"] = a.state.astype("category"); a["job"] = a.job.astype("category")
     out = df[["key", "year"]].copy()
-    idx = pd.MultiIndex.from_frame(out[["key", "year"]])
-    m = out.drop_duplicates().merge(a[["key", "sy", "dy", "state", "job"]], on="key")
+    u = out.drop_duplicates().reset_index(drop=True); u["uid"] = np.arange(len(u))
+    back = out.merge(u, on=["key", "year"], how="left").uid.to_numpy()      # each home-year's row in u
+    m = u.merge(a[["key", "sy", "dy", "state", "job"]], on="key")
+    muid = m.uid.to_numpy()
+
+    def flag(cond):                       # 1 where any of the home's applications meets cond for that year
+        f = np.zeros(len(u), np.float32); f[muid[np.asarray(cond)]] = 1
+        return f[back]
     for col, cond in (("applied_1y", m.sy == m.year - 1),
                       ("applied_2_3y", m.sy.between(m.year - 3, m.year - 2)),
                       ("approved_1y", (m.state == "approved") & (m.dy == m.year - 1)),
@@ -152,8 +161,7 @@ def history(df, apps):
                       ("refused_2_3y", (m.state == "refused") & m.dy.between(m.year - 3, m.year - 2)),
                       ("withdrawn_1y", (m.state == "withdrawn") & (m.dy.fillna(m.sy) == m.year - 1)),
                       ("pending", (m.sy < m.year) & ((m.dy >= m.year) | (m.state == "undecided")))):
-        hit = pd.MultiIndex.from_frame(m.loc[cond.to_numpy(), ["key", "year"]])
-        out[col] = idx.isin(hit).astype(float)
+        out[col] = flag(cond.to_numpy())
     # event time from the first approved and the first refused application
     for st in ("approved", "refused"):
         first = a[a.state == st].groupby("key").sy.min()
@@ -163,12 +171,12 @@ def history(df, apps):
     if hint_cols:
         hh = a.groupby("key")[hint_cols].max()
         for c in hint_cols:
-            out[c] = hh[c].reindex(out.key).fillna(False).to_numpy().astype(float)
+            out[c] = hh[c].reindex(out.key).fillna(False).to_numpy().astype(np.float32)
     # main job of approvals in the three years before
-    mm = m[(m.state == "approved") & m.dy.between(m.year - 3, m.year - 1)]
+    ok = ((m.state == "approved") & m.dy.between(m.year - 3, m.year - 1)).to_numpy()
+    jb = m.job.to_numpy()
     for j in JOB_ORDER:
-        hit = pd.MultiIndex.from_frame(mm.loc[mm.job == j, ["key", "year"]])
-        out[f"job_{j}"] = idx.isin(hit).astype(float)
+        out[f"job_{j}"] = flag(ok & (jb == j))
     return out.drop(columns=["key", "year"])
 
 
@@ -203,7 +211,8 @@ def test_on_top(P, df, H):
 
     def lift(p, wb):
         ww = wt * wb[blk]
-        cut = np.quantile(p, 0.9)
+        o = np.argsort(p); cw = np.cumsum(wt[o])
+        cut = p[o][np.searchsorted(cw, 0.9 * cw[-1])]          # the best tenth of homes, weighted back from the sample
         top = p >= cut
         return (np.sum(ww[top] * yt[top]) / np.sum(ww[top])) / (np.sum(ww * yt) / np.sum(ww))
     one = np.ones(NB)
