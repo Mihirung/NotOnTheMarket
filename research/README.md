@@ -295,6 +295,8 @@ python src/stack_late.py facts
 python src/planit_fetch.py data/planning        # planning applications, 2003-2019, a night's allowance at a time
 python src/planning_link.py                     # join them to homes with a sale record
 python src/screen_planning.py                   # do they help on homes not yet listed? (Dec 2026: no clear gain)
+python src/planning_analysis.py                 # timing, approval and value added by job
+python src/planning_report.py                   # outputs/planning/PLANNING.md
 python src/gazette_fetch.py data/gazette deceased days 12 2016
 python src/gazette_test.py deceased             # do homes in a deceased-estate notice sell soon after?
 

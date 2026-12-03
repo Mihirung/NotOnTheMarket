@@ -1,955 +1,1113 @@
 {
- "applications": 430320,
- "council_areas": 14,
- "linked_to_a_home_with_sales": 208478,
- "linked_share": 0.484,
+ "applications": 2676239,
+ "council_areas": 75,
+ "linked_to_a_home_with_sales": 1136977,
+ "linked_share": 0.425,
  "areas": {
+  "BCP": "Bournemouth, Christchurch and Poole",
+  "Barnet": "Barnet",
   "Bath": "Bath and North East Somerset",
+  "Bedford": "Bedford",
+  "Blackburn": "Blackburn with Darwen",
+  "Blackpool": "Blackpool",
+  "Bracknell": "Bracknell Forest",
   "Brighton": "Brighton and Hove",
   "Bristol": "City of Bristol",
+  "Buckinghamshire": "Buckinghamshire",
   "Cambridge": "Cambridge",
   "Canterbury": "Canterbury",
+  "Cardiff": "Cardiff",
+  "Central Bedfordshire": "Central Bedfordshire",
   "Cheltenham": "Cheltenham",
+  "Cheshire East": "Cheshire East",
+  "Chester": "Cheshire West and Chester",
+  "Cornwall": "Cornwall",
+  "Darlington": "Darlington",
+  "Derby": "Derby",
+  "Dorset": "Dorset",
+  "Durham": "County Durham",
+  "East Riding": "East Riding of Yorkshire",
   "Exeter": "Exeter",
   "Guildford": "Guildford",
+  "Halton": "Halton",
+  "Harrogate": "North Yorkshire",
+  "Hartlepool": "Hartlepool",
+  "Herefordshire": "County of Herefordshire",
+  "Hull": "City of Kingston upon Hull",
+  "Isle of Wight": "Isle of Wight",
+  "Leeds": "Leeds",
+  "Leicester": "Leicester",
+  "Luton": "Luton",
+  "Medway": "Medway",
+  "Middlesbrough": "Middlesbrough",
+  "Milton Keynes": "Milton Keynes",
+  "Newcastle upon Tyne": "Newcastle upon Tyne",
+  "North East Lincs": "North East Lincolnshire",
+  "North Lincs": "North Lincolnshire",
+  "North Somerset": "North Somerset",
+  "North Yorkshire": "North Yorkshire",
+  "Northumberland (County)": "Northumberland",
   "Norwich": "Norwich",
+  "Nottingham": "Nottingham",
+  "Peterborough": "Peterborough",
   "Plymouth": "Plymouth",
+  "Portsmouth": "Portsmouth",
   "Reading": "Reading",
+  "Redcar and Cleveland": "Redcar and Cleveland",
+  "Richmond": "Richmond upon Thames",
+  "Rutland": "Rutland",
+  "Scilly Isles": "Isles of Scilly",
+  "Shropshire": "Shropshire",
+  "Slough": "Slough",
+  "Somerset": "Somerset",
+  "South Gloucestershire": "South Gloucestershire",
+  "Southampton": "Southampton",
+  "Southend": "Southend-on-Sea",
   "Stockport": "Stockport",
+  "Stockton-on-Tees": "Stockton-on-Tees",
+  "Stoke on Trent": "Stoke-on-Trent",
+  "Swindon": "Swindon",
+  "Telford": "Telford and Wrekin",
+  "Thurrock": "Thurrock",
+  "Torbay": "Torbay",
   "Trafford": "Trafford",
+  "Wandsworth": "Wandsworth",
+  "Warrington": "Warrington",
+  "West Berkshire": "West Berkshire",
+  "West Northamptonshire": "West Northamptonshire",
+  "Westmorland and Furness": "Westmorland and Furness",
+  "Wiltshire": "Wiltshire",
+  "Windsor": "Windsor and Maidenhead",
   "York": "York"
  },
  "timing": {
   "applied_1y": {
-   "rows": 133382,
-   "points": 0.18,
+   "rows": 373303,
+   "points": 0.04,
    "range": [
-    -0.07,
-    0.45
+    -0.14,
+    0.21
    ],
-   "times_base": 1.04
+   "times_base": 1.01
   },
   "applied_2_3y": {
-   "rows": 244944,
-   "points": 0.12,
+   "rows": 694628,
+   "points": -0.04,
    "range": [
-    -0.07,
-    0.32
+    -0.17,
+    0.08
    ],
-   "times_base": 1.03
+   "times_base": 0.99
   },
   "approved_1y": {
-   "rows": 114123,
-   "points": -1.08,
+   "rows": 329163,
+   "points": -1.09,
    "range": [
-    -1.37,
-    -0.85
+    -1.24,
+    -0.92
    ],
-   "times_base": 0.77
+   "times_base": 0.75
   },
   "approved_2_3y": {
-   "rows": 213057,
-   "points": -0.97,
+   "rows": 620074,
+   "points": -0.84,
    "range": [
-    -1.15,
-    -0.76
+    -0.93,
+    -0.71
    ],
-   "times_base": 0.79
+   "times_base": 0.81
   },
   "refused_1y": {
-   "rows": 20675,
-   "points": 0.27,
+   "rows": 48333,
+   "points": 0.38,
    "range": [
-    -0.03,
-    0.61
+    0.22,
+    0.58
    ],
-   "times_base": 1.06
+   "times_base": 1.09
   },
   "refused_2_3y": {
-   "rows": 40409,
-   "points": 0.23,
+   "rows": 95676,
+   "points": 0.31,
    "range": [
-    0.06,
-    0.46
+    0.17,
+    0.45
    ],
-   "times_base": 1.05
+   "times_base": 1.07
   },
   "withdrawn_1y": {
-   "rows": 9387,
-   "points": 0.9,
+   "rows": 21938,
+   "points": 1.03,
    "range": [
-    0.48,
-    1.4
+    0.77,
+    1.31
    ],
-   "times_base": 1.2
+   "times_base": 1.24
   },
   "pending": {
-   "rows": 25516,
-   "points": -0.27,
+   "rows": 64920,
+   "points": -0.39,
    "range": [
-    -0.58,
-    0.05
+    -0.59,
+    -0.19
    ],
-   "times_base": 0.94
+   "times_base": 0.91
   }
  },
- "base_rate": 0.046249018863636734,
+ "base_rate": 0.043440888437866136,
  "by_year": {
   "approved": {
    "-3": {
-    "rows": 47111,
-    "points": 1.0,
+    "rows": 134558,
+    "points": 0.98,
     "range": [
-     0.78,
-     1.21
+     0.87,
+     1.09
     ],
-    "times_base": 1.22
+    "times_base": 1.23
    },
    "-2": {
-    "rows": 53910,
-    "points": 1.32,
+    "rows": 153784,
+    "points": 1.19,
     "range": [
-     1.13,
-     1.53
+     1.08,
+     1.32
     ],
-    "times_base": 1.29
+    "times_base": 1.27
    },
    "-1": {
-    "rows": 62372,
-    "points": 4.4,
+    "rows": 178619,
+    "points": 4.17,
     "range": [
-     4.21,
-     4.62
+     4.04,
+     4.3
     ],
-    "times_base": 1.95
+    "times_base": 1.96
    },
    "0": {
-    "rows": 75688,
-    "points": 4.51,
+    "rows": 216908,
+    "points": 4.32,
     "range": [
-     4.31,
-     4.68
+     4.22,
+     4.43
     ],
-    "times_base": 1.98
+    "times_base": 1.99
    },
    "1": {
-    "rows": 86832,
-    "points": -0.62,
+    "rows": 250442,
+    "points": -0.85,
     "range": [
-     -0.75,
-     -0.49
+     -0.92,
+     -0.79
     ],
-    "times_base": 0.87
+    "times_base": 0.8
    },
    "2": {
-    "rows": 88161,
-    "points": -0.88,
+    "rows": 256098,
+    "points": -0.98,
     "range": [
-     -0.99,
-     -0.74
+     -1.05,
+     -0.92
     ],
-    "times_base": 0.81
+    "times_base": 0.77
    },
    "3": {
-    "rows": 88246,
-    "points": -0.66,
+    "rows": 256722,
+    "points": -0.68,
     "range": [
-     -0.78,
-     -0.52
+     -0.75,
+     -0.6
     ],
-    "times_base": 0.86
+    "times_base": 0.84
    },
    "4": {
-    "rows": 82007,
+    "rows": 238890,
     "points": -0.32,
     "range": [
-     -0.45,
-     -0.2
+     -0.38,
+     -0.26
     ],
     "times_base": 0.93
    },
    "5": {
-    "rows": 75941,
-    "points": -0.33,
+    "rows": 221228,
+    "points": -0.18,
     "range": [
-     -0.47,
-     -0.18
+     -0.25,
+     -0.1
     ],
-    "times_base": 0.93
+    "times_base": 0.96
    },
    "6": {
-    "rows": 70121,
-    "points": -0.37,
+    "rows": 203894,
+    "points": -0.15,
     "range": [
-     -0.5,
-     -0.21
+     -0.23,
+     -0.06
     ],
-    "times_base": 0.92
+    "times_base": 0.97
    }
   },
   "refused": {
    "-3": {
-    "rows": 8629,
-    "points": 0.55,
+    "rows": 20600,
+    "points": 0.77,
     "range": [
-     0.04,
-     0.95
+     0.39,
+     1.07
     ],
-    "times_base": 1.12
+    "times_base": 1.18
    },
    "-2": {
-    "rows": 10360,
-    "points": 0.86,
+    "rows": 24204,
+    "points": 0.95,
     "range": [
-     0.47,
-     1.26
+     0.69,
+     1.19
     ],
-    "times_base": 1.19
+    "times_base": 1.22
    },
    "-1": {
-    "rows": 12371,
-    "points": 3.69,
+    "rows": 28980,
+    "points": 3.47,
     "range": [
-     3.22,
-     4.27
+     3.18,
+     3.76
     ],
     "times_base": 1.8
    },
    "0": {
-    "rows": 15067,
-    "points": 3.36,
+    "rows": 35480,
+    "points": 3.1,
     "range": [
-     2.92,
-     3.77
+     2.83,
+     3.31
     ],
-    "times_base": 1.73
+    "times_base": 1.71
    },
    "1": {
-    "rows": 17233,
-    "points": 0.22,
+    "rows": 40544,
+    "points": 0.03,
     "range": [
-     -0.08,
-     0.57
+     -0.14,
+     0.23
     ],
-    "times_base": 1.05
+    "times_base": 1.01
    },
    "2": {
-    "rows": 17958,
-    "points": -0.06,
+    "rows": 42485,
+    "points": -0.0,
     "range": [
-     -0.37,
-     0.29
+     -0.2,
+     0.18
     ],
-    "times_base": 0.99
+    "times_base": 1.0
    },
    "3": {
-    "rows": 18149,
-    "points": -0.29,
+    "rows": 43286,
+    "points": -0.26,
     "range": [
-     -0.55,
-     -0.0
+     -0.46,
+     -0.08
     ],
     "times_base": 0.94
    },
    "4": {
-    "rows": 17177,
-    "points": -0.17,
+    "rows": 41016,
+    "points": -0.36,
     "range": [
-     -0.43,
-     0.17
+     -0.5,
+     -0.18
     ],
-    "times_base": 0.96
+    "times_base": 0.92
    },
    "5": {
-    "rows": 16257,
-    "points": -0.28,
+    "rows": 38665,
+    "points": -0.26,
     "range": [
-     -0.61,
-     0.05
+     -0.44,
+     -0.06
     ],
     "times_base": 0.94
    },
    "6": {
-    "rows": 15341,
-    "points": -0.69,
+    "rows": 36327,
+    "points": -0.41,
     "range": [
-     -1.01,
-     -0.41
+     -0.59,
+     -0.24
     ],
-    "times_base": 0.85
+    "times_base": 0.91
    }
   }
  },
  "by_job": {
   "job_loft": {
-   "rows": 42910,
-   "points": -0.44,
+   "rows": 109312,
+   "points": -0.47,
    "range": [
-    -0.59,
-    -0.28
+    -0.57,
+    -0.35
    ],
-   "times_base": 0.9
+   "times_base": 0.89
   },
   "job_two_storey": {
-   "rows": 71703,
-   "points": -1.08,
+   "rows": 210559,
+   "points": -1.07,
    "range": [
-    -1.22,
-    -0.96
-   ],
-   "times_base": 0.77
-  },
-  "job_rear": {
-   "rows": 98413,
-   "points": -1.14,
-   "range": [
-    -1.25,
-    -1.01
+    -1.15,
+    -0.99
    ],
    "times_base": 0.75
   },
-  "job_side": {
-   "rows": 15767,
-   "points": -1.39,
-   "range": [
-    -1.66,
-    -1.17
-   ],
-   "times_base": 0.7
-  },
-  "job_basement": {
-   "rows": 4488,
-   "points": -0.91,
-   "range": [
-    -1.5,
-    -0.35
-   ],
-   "times_base": 0.8
-  },
-  "job_garage": {
-   "rows": 3665,
-   "points": -0.48,
-   "range": [
-    -1.04,
-    0.17
-   ],
-   "times_base": 0.9
-  },
-  "job_outbuilding": {
-   "rows": 19018,
-   "points": -0.91,
+  "job_rear": {
+   "rows": 300166,
+   "points": -1.13,
    "range": [
     -1.18,
-    -0.66
+    -1.07
    ],
-   "times_base": 0.8
+   "times_base": 0.74
   },
-  "job_front": {
-   "rows": 9294,
-   "points": -0.98,
+  "job_side": {
+   "rows": 43515,
+   "points": -1.11,
    "range": [
-    -1.36,
-    -0.64
+    -1.29,
+    -0.97
    ],
-   "times_base": 0.79
+   "times_base": 0.74
   },
-  "job_extension": {
-   "rows": 7844,
-   "points": -0.69,
+  "job_wraparound": {
+   "rows": 498,
+   "points": -1.71,
    "range": [
-    -1.1,
-    -0.3
+    -2.62,
+    -0.71
    ],
-   "times_base": 0.85
+   "times_base": 0.61
   },
-  "job_new_home": {
-   "rows": 7730,
-   "points": 2.17,
+  "job_basement": {
+   "rows": 7512,
+   "points": -1.08,
    "range": [
-    1.67,
-    2.71
+    -1.45,
+    -0.69
    ],
-   "times_base": 1.47
+   "times_base": 0.75
   },
-  "job_split": {
-   "rows": 2054,
-   "points": -0.9,
+  "job_garage": {
+   "rows": 16994,
+   "points": -0.34,
    "range": [
-    -1.68,
-    -0.13
-   ],
-   "times_base": 0.81
-  },
-  "job_listed": {
-   "rows": 966,
-   "points": -0.57,
-   "range": [
-    -1.56,
-    0.72
-   ],
-   "times_base": 0.88
-  },
-  "job_lawful": {
-   "rows": 3252,
-   "points": -0.39,
-   "range": [
-    -1.06,
-    0.18
+    -0.64,
+    -0.07
    ],
    "times_base": 0.92
   },
-  "job_alterations": {
-   "rows": 4848,
-   "points": 0.79,
+  "job_outbuilding": {
+   "rows": 69769,
+   "points": -0.9,
    "range": [
-    0.21,
-    1.42
+    -1.04,
+    -0.79
    ],
-   "times_base": 1.17
+   "times_base": 0.79
+  },
+  "job_front": {
+   "rows": 34937,
+   "points": -1.01,
+   "range": [
+    -1.2,
+    -0.82
+   ],
+   "times_base": 0.77
+  },
+  "job_extension": {
+   "rows": 32068,
+   "points": -1.06,
+   "range": [
+    -1.21,
+    -0.86
+   ],
+   "times_base": 0.76
+  },
+  "job_new_home": {
+   "rows": 19379,
+   "points": 1.45,
+   "range": [
+    1.14,
+    1.77
+   ],
+   "times_base": 1.33
+  },
+  "job_split": {
+   "rows": 4216,
+   "points": -0.96,
+   "range": [
+    -1.5,
+    -0.5
+   ],
+   "times_base": 0.78
+  },
+  "job_listed": {
+   "rows": 3827,
+   "points": -0.61,
+   "range": [
+    -1.09,
+    -0.0
+   ],
+   "times_base": 0.86
+  },
+  "job_lawful": {
+   "rows": 6538,
+   "points": -0.24,
+   "range": [
+    -0.66,
+    0.2
+   ],
+   "times_base": 0.95
+  },
+  "job_alterations": {
+   "rows": 7425,
+   "points": -0.13,
+   "range": [
+    -0.5,
+    0.27
+   ],
+   "times_base": 0.97
   },
   "job_windows": {
-   "rows": 14740,
-   "points": -0.08,
+   "rows": 31338,
+   "points": -0.21,
    "range": [
-    -0.34,
-    0.25
+    -0.4,
+    0.0
    ],
-   "times_base": 0.98
+   "times_base": 0.95
   },
   "job_boundary": {
-   "rows": 9754,
-   "points": 0.21,
+   "rows": 27457,
+   "points": 0.2,
    "range": [
-    -0.19,
-    0.61
+    -0.03,
+    0.4
    ],
    "times_base": 1.05
   },
   "job_trees": {
-   "rows": 4264,
-   "points": 0.11,
+   "rows": 3675,
+   "points": -0.15,
    "range": [
-    -0.49,
-    0.69
+    -0.78,
+    0.32
    ],
-   "times_base": 1.02
+   "times_base": 0.96
   },
   "job_commercial": {
-   "rows": 2363,
-   "points": -2.43,
+   "rows": 5847,
+   "points": -2.01,
    "range": [
-    -2.95,
-    -1.71
+    -2.39,
+    -1.66
    ],
-   "times_base": 0.47
+   "times_base": 0.54
   },
   "job_change_of_use": {
-   "rows": 5028,
-   "points": -1.45,
+   "rows": 14185,
+   "points": -0.79,
    "range": [
-    -1.93,
-    -1.02
+    -1.11,
+    -0.57
    ],
-   "times_base": 0.69
+   "times_base": 0.82
   },
   "job_demolition": {
-   "rows": 1114,
-   "points": 0.9,
+   "rows": 3324,
+   "points": 1.13,
    "range": [
-    -0.44,
-    2.3
+    0.44,
+    1.8
    ],
-   "times_base": 1.2
+   "times_base": 1.26
   },
   "job_other": {
-   "rows": 16006,
-   "points": -0.1,
+   "rows": 45795,
+   "points": -0.4,
    "range": [
-    -0.39,
-    0.27
+    -0.56,
+    -0.25
    ],
-   "times_base": 0.98
+   "times_base": 0.91
   }
  },
  "by_description_of_home": {
   "hint_georgian": {
-   "rows": 460,
-   "points": 2.26,
+   "rows": 829,
+   "points": 0.67,
    "range": [
-    -0.1,
-    4.71
+    -0.7,
+    2.22
    ],
-   "times_base": 1.49
+   "times_base": 1.15
   },
   "hint_victorian": {
-   "rows": 641,
+   "rows": 1256,
+   "points": 0.13,
+   "range": [
+    -0.83,
+    1.21
+   ],
+   "times_base": 1.03
+  },
+  "hint_edwardian": {
+   "rows": 902,
+   "points": 0.54,
+   "range": [
+    -0.66,
+    1.72
+   ],
+   "times_base": 1.12
+  },
+  "hint_postwar": {
+   "rows": 250,
    "points": 0.23,
    "range": [
-    -1.35,
-    2.15
+    -2.88,
+    3.14
    ],
    "times_base": 1.05
   },
-  "hint_edwardian": {
-   "rows": 208,
-   "points": 1.9,
-   "range": [
-    -0.85,
-    4.78
-   ],
-   "times_base": 1.41
-  },
   "hint_bungalow": {
-   "rows": 17415,
-   "points": 1.16,
+   "rows": 51960,
+   "points": 0.9,
    "range": [
-    0.86,
-    1.54
+    0.74,
+    1.12
    ],
-   "times_base": 1.25
+   "times_base": 1.21
   },
   "hint_cottage": {
-   "rows": 1853,
-   "points": 0.34,
+   "rows": 10133,
+   "points": 0.09,
    "range": [
-    -0.69,
-    1.38
+    -0.25,
+    0.42
    ],
-   "times_base": 1.07
+   "times_base": 1.02
   },
   "hint_barn": {
-   "rows": 3977,
-   "points": -0.51,
+   "rows": 16735,
+   "points": -0.74,
    "range": [
     -1.02,
-    0.02
+    -0.5
    ],
-   "times_base": 0.89
+   "times_base": 0.83
   },
   "hint_thatched": {
-   "rows": 222,
-   "points": -1.07,
+   "rows": 2491,
+   "points": 1.06,
    "range": [
-    -3.46,
-    0.67
-   ],
-   "times_base": 0.77
-  },
-  "hint_townhouse": {
-   "rows": 762,
-   "points": 1.12,
-   "range": [
-    -0.32,
-    2.33
+    0.12,
+    2.06
    ],
    "times_base": 1.24
   },
-  "hint_listed_mention": {
-   "rows": 10364,
-   "points": 0.69,
+  "hint_farmhouse": {
+   "rows": 1338,
+   "points": -1.41,
    "range": [
-    0.3,
-    1.16
+    -2.14,
+    -0.59
    ],
-   "times_base": 1.15
+   "times_base": 0.67
+  },
+  "hint_townhouse": {
+   "rows": 1034,
+   "points": 0.73,
+   "range": [
+    -0.68,
+    2.09
+   ],
+   "times_base": 1.17
+  },
+  "hint_listed_mention": {
+   "rows": 40241,
+   "points": 0.52,
+   "range": [
+    0.33,
+    0.71
+   ],
+   "times_base": 1.12
   }
  },
  "on_top_of_model": {
-  "lift_top10_model": 1.912,
-  "lift_top10_with_planning": 1.909,
-  "gain": -0.003,
+  "lift_top10_model": 1.959,
+  "lift_top10_with_planning": 1.941,
+  "gain": -0.018,
   "gain_range": [
-   -0.013,
-   0.007
+   -0.023,
+   -0.012
   ],
-  "test_home_years": 1121417
+  "test_home_years": 3474587
  },
  "approval": {
-  "decided": 398401,
-  "approved_share": 0.849,
-  "cv_auc": 0.705,
+  "decided": 2488931,
+  "approved_share": 0.864,
+  "cv_auc": 0.699,
   "by_job": {
    "alterations": {
-    "approved": 0.894,
-    "decided": 10298
+    "approved": 0.906,
+    "decided": 38179
    },
    "basement": {
-    "approved": 0.844,
-    "decided": 6251
+    "approved": 0.841,
+    "decided": 23172
    },
    "boundary": {
-    "approved": 0.813,
-    "decided": 16662
+    "approved": 0.811,
+    "decided": 108401
    },
    "change_of_use": {
-    "approved": 0.81,
-    "decided": 11298
+    "approved": 0.84,
+    "decided": 77733
    },
    "commercial": {
-    "approved": 0.868,
-    "decided": 14692
+    "approved": 0.879,
+    "decided": 76991
    },
    "demolition": {
-    "approved": 0.766,
-    "decided": 3850
+    "approved": 0.804,
+    "decided": 22582
    },
    "extension": {
-    "approved": 0.856,
-    "decided": 11712
+    "approved": 0.898,
+    "decided": 104876
    },
    "front": {
-    "approved": 0.903,
-    "decided": 8269
+    "approved": 0.924,
+    "decided": 62167
    },
    "garage": {
-    "approved": 0.869,
-    "decided": 2756
+    "approved": 0.904,
+    "decided": 24489
    },
    "lawful": {
-    "approved": 0.834,
-    "decided": 6377
+    "approved": 0.829,
+    "decided": 34707
    },
    "listed": {
-    "approved": 0.919,
-    "decided": 2892
+    "approved": 0.932,
+    "decided": 21344
    },
    "loft": {
-    "approved": 0.816,
-    "decided": 34663
+    "approved": 0.845,
+    "decided": 189002
    },
    "new_home": {
-    "approved": 0.637,
-    "decided": 18073
+    "approved": 0.683,
+    "decided": 127835
    },
    "other": {
-    "approved": 0.863,
-    "decided": 41672
+    "approved": 0.868,
+    "decided": 303876
    },
    "outbuilding": {
-    "approved": 0.837,
-    "decided": 23034
+    "approved": 0.859,
+    "decided": 190766
    },
    "rear": {
-    "approved": 0.909,
-    "decided": 76374
+    "approved": 0.923,
+    "decided": 492484
    },
    "side": {
-    "approved": 0.91,
-    "decided": 12191
+    "approved": 0.925,
+    "decided": 70945
    },
    "split": {
-    "approved": 0.729,
-    "decided": 2410
+    "approved": 0.74,
+    "decided": 15440
    },
    "trees": {
-    "approved": 0.979,
-    "decided": 6308
+    "approved": 0.946,
+    "decided": 11448
    },
    "two_storey": {
-    "approved": 0.805,
-    "decided": 61232
+    "approved": 0.829,
+    "decided": 368537
    },
    "windows": {
-    "approved": 0.898,
-    "decided": 27251
+    "approved": 0.914,
+    "decided": 123123
    },
    "wraparound": {
-    "approved": 0.897,
-    "decided": 136
+    "approved": 0.878,
+    "decided": 834
    }
   },
   "by_job_heritage": {
    "alterations": {
-    "not": 0.886,
-    "in heritage area": 0.897
+    "not": 0.892,
+    "in heritage area": 0.917
    },
    "basement": {
-    "not": 0.778,
-    "in heritage area": 0.869
+    "not": 0.806,
+    "in heritage area": 0.872
    },
    "boundary": {
-    "not": 0.812,
-    "in heritage area": 0.816
+    "not": 0.802,
+    "in heritage area": 0.838
    },
    "change_of_use": {
-    "not": 0.772,
-    "in heritage area": 0.861
+    "not": 0.819,
+    "in heritage area": 0.891
    },
    "commercial": {
-    "not": 0.879,
-    "in heritage area": 0.86
+    "not": 0.881,
+    "in heritage area": 0.876
    },
    "demolition": {
-    "not": 0.749,
-    "in heritage area": 0.782
+    "not": 0.803,
+    "in heritage area": 0.808
    },
    "extension": {
-    "not": 0.862,
-    "in heritage area": 0.847
+    "not": 0.901,
+    "in heritage area": 0.888
    },
    "front": {
-    "not": 0.911,
-    "in heritage area": 0.874
+    "not": 0.928,
+    "in heritage area": 0.9
    },
    "garage": {
-    "not": 0.868,
-    "in heritage area": 0.871
+    "not": 0.905,
+    "in heritage area": 0.896
    },
    "lawful": {
-    "not": 0.828,
-    "in heritage area": 0.847
+    "not": 0.827,
+    "in heritage area": 0.842
    },
    "listed": {
-    "not": 0.916,
-    "in heritage area": 0.92
+    "not": 0.922,
+    "in heritage area": 0.936
    },
    "loft": {
-    "not": 0.815,
-    "in heritage area": 0.818
+    "not": 0.846,
+    "in heritage area": 0.842
    },
    "new_home": {
-    "not": 0.63,
-    "in heritage area": 0.659
+    "not": 0.68,
+    "in heritage area": 0.699
    },
    "other": {
-    "not": 0.859,
-    "in heritage area": 0.867
+    "not": 0.865,
+    "in heritage area": 0.879
    },
    "outbuilding": {
-    "not": 0.826,
-    "in heritage area": 0.857
+    "not": 0.854,
+    "in heritage area": 0.875
    },
    "rear": {
-    "not": 0.91,
+    "not": 0.926,
     "in heritage area": 0.907
    },
    "side": {
-    "not": 0.91,
-    "in heritage area": 0.911
+    "not": 0.927,
+    "in heritage area": 0.905
    },
    "split": {
-    "not": 0.684,
-    "in heritage area": 0.799
+    "not": 0.709,
+    "in heritage area": 0.824
    },
    "trees": {
-    "not": 0.95,
-    "in heritage area": 0.985
+    "not": 0.909,
+    "in heritage area": 0.974
    },
    "two_storey": {
-    "not": 0.807,
-    "in heritage area": 0.794
+    "not": 0.83,
+    "in heritage area": 0.819
    },
    "windows": {
-    "not": 0.919,
-    "in heritage area": 0.885
+    "not": 0.929,
+    "in heritage area": 0.898
    },
    "wraparound": {
-    "not": 0.891,
-    "in heritage area": 0.941
+    "not": 0.879,
+    "in heritage area": 0.862
    }
   },
   "by_area": {
+   "BCP": 0.805,
+   "Barnet": 0.771,
    "Bath": 0.848,
+   "Bedford": 0.848,
+   "Blackburn": 0.823,
+   "Blackpool": 0.874,
+   "Bracknell": 0.877,
    "Brighton": 0.735,
    "Bristol": 0.84,
+   "Buckinghamshire": 0.835,
    "Cambridge": 0.894,
    "Canterbury": 0.897,
+   "Cardiff": 0.896,
+   "Central Bedfordshire": 0.873,
    "Cheltenham": 0.923,
+   "Cheshire East": 0.889,
+   "Chester": 0.918,
+   "Cornwall": 0.884,
+   "Darlington": 0.936,
+   "Derby": 0.888,
+   "Dorset": 0.866,
+   "Durham": 0.941,
+   "East Riding": 0.868,
    "Exeter": 0.846,
    "Guildford": 0.799,
+   "Halton": 0.934,
+   "Harrogate": 0.828,
+   "Hartlepool": 0.948,
+   "Herefordshire": 0.875,
+   "Hull": 0.874,
+   "Isle of Wight": 0.824,
+   "Leeds": 0.86,
+   "Leicester": 0.883,
+   "Luton": 0.779,
+   "Medway": 0.84,
+   "Middlesbrough": 0.943,
+   "Milton Keynes": 0.869,
+   "Newcastle upon Tyne": 0.912,
+   "North East Lincs": 0.873,
+   "North Lincs": 0.925,
+   "North Somerset": 0.874,
+   "North Yorkshire": 0.992,
+   "Northumberland (County)": 0.916,
    "Norwich": 0.896,
+   "Nottingham": 0.917,
+   "Peterborough": 0.876,
    "Plymouth": 0.859,
+   "Portsmouth": 0.851,
    "Reading": 0.845,
-   "Stockport": 0.884,
+   "Redcar and Cleveland": 0.93,
+   "Richmond": 0.832,
+   "Rutland": 0.886,
+   "Scilly Isles": 0.936,
+   "Shropshire": 0.915,
+   "Slough": 0.801,
+   "Somerset": 0.973,
+   "South Gloucestershire": 0.846,
+   "Southampton": 0.772,
+   "Southend": 0.716,
+   "Stockport": 0.912,
+   "Stockton-on-Tees": 0.926,
+   "Stoke on Trent": 0.877,
+   "Swindon": 0.875,
+   "Telford": 0.884,
+   "Thurrock": 0.791,
+   "Torbay": 0.835,
    "Trafford": 0.869,
+   "Wandsworth": 0.898,
+   "Warrington": 0.956,
+   "West Berkshire": 0.882,
+   "West Northamptonshire": 0.865,
+   "Westmorland and Furness": 0.927,
+   "Wiltshire": 0.888,
+   "Windsor": 0.83,
    "York": 0.879
   }
  },
  "value_added": {
   "alterations": {
-   "repeat_sales": 192,
-   "extra_growth_pct": 6.2,
+   "repeat_sales": 686,
+   "extra_growth_pct": 8.8,
    "range_pct": [
-    1.0,
-    10.9
+    6.7,
+    11.4
    ],
-   "typical_first_price": 282000.0
+   "typical_first_price": 235000.0
   },
   "basement": {
-   "repeat_sales": 196,
-   "extra_growth_pct": 10.2,
+   "repeat_sales": 493,
+   "extra_growth_pct": 11.6,
    "range_pct": [
-    5.7,
-    15.0
+    8.5,
+    15.2
    ],
-   "typical_first_price": 378000.0
+   "typical_first_price": 425000.0
   },
   "boundary": {
-   "repeat_sales": 585,
-   "extra_growth_pct": 7.6,
+   "repeat_sales": 3437,
+   "extra_growth_pct": 6.4,
    "range_pct": [
-    4.9,
-    9.9
+    5.6,
+    7.3
    ],
-   "typical_first_price": 220000.0
+   "typical_first_price": 195000.0
   },
   "change_of_use": {
-   "repeat_sales": 143,
-   "extra_growth_pct": 4.4,
+   "repeat_sales": 981,
+   "extra_growth_pct": 5.8,
    "range_pct": [
-    0.8,
-    13.5
+    3.8,
+    7.6
    ],
-   "typical_first_price": 150000.0
+   "typical_first_price": 145000.0
   },
   "commercial": {
-   "repeat_sales": 48,
-   "extra_growth_pct": 12.5,
+   "repeat_sales": 273,
+   "extra_growth_pct": 5.8,
    "range_pct": [
-    -9.0,
-    28.7
+    0.1,
+    10.2
    ],
-   "typical_first_price": 158000.0
+   "typical_first_price": 130000.0
   },
   "demolition": {
-   "repeat_sales": 47,
-   "extra_growth_pct": 10.1,
+   "repeat_sales": 265,
+   "extra_growth_pct": 16.0,
    "range_pct": [
-    -1.6,
-    27.4
+    11.2,
+    22.6
    ],
-   "typical_first_price": 250000.0
+   "typical_first_price": 246000.0
   },
   "extension": {
-   "repeat_sales": 431,
-   "extra_growth_pct": 12.1,
+   "repeat_sales": 3557,
+   "extra_growth_pct": 13.2,
    "range_pct": [
-    8.7,
-    14.4
+    12.2,
+    14.2
    ],
-   "typical_first_price": 240000.0
+   "typical_first_price": 195000.0
   },
   "front": {
-   "repeat_sales": 493,
-   "extra_growth_pct": 7.0,
+   "repeat_sales": 3912,
+   "extra_growth_pct": 8.2,
    "range_pct": [
-    4.1,
-    9.3
+    7.4,
+    8.8
    ],
-   "typical_first_price": 190000.0
+   "typical_first_price": 185000.0
   },
   "garage": {
-   "repeat_sales": 233,
-   "extra_growth_pct": 2.0,
+   "repeat_sales": 2293,
+   "extra_growth_pct": 3.3,
    "range_pct": [
-    -0.4,
-    5.0
+    2.5,
+    4.1
    ],
-   "typical_first_price": 250000.0
+   "typical_first_price": 215000.0
   },
   "lawful": {
-   "repeat_sales": 131,
-   "extra_growth_pct": 4.5,
+   "repeat_sales": 489,
+   "extra_growth_pct": 3.2,
    "range_pct": [
-    2.1,
-    7.2
-   ],
-   "typical_first_price": 225000.0
-  },
-  "loft": {
-   "repeat_sales": 2574,
-   "extra_growth_pct": 15.6,
-   "range_pct": [
-    14.7,
-    16.6
-   ],
-   "typical_first_price": 240000.0
-  },
-  "new_home": {
-   "repeat_sales": 452,
-   "extra_growth_pct": 5.3,
-   "range_pct": [
-    2.3,
-    8.4
-   ],
-   "typical_first_price": 225000.0
-  },
-  "other": {
-   "repeat_sales": 688,
-   "extra_growth_pct": 9.5,
-   "range_pct": [
-    7.6,
-    11.9
-   ],
-   "typical_first_price": 218000.0
-  },
-  "outbuilding": {
-   "repeat_sales": 935,
-   "extra_growth_pct": 8.1,
-   "range_pct": [
-    6.9,
-    9.5
-   ],
-   "typical_first_price": 237000.0
-  },
-  "rear": {
-   "repeat_sales": 6204,
-   "extra_growth_pct": 9.7,
-   "range_pct": [
-    9.3,
-    10.3
+    1.7,
+    4.8
    ],
    "typical_first_price": 204000.0
   },
-  "side": {
-   "repeat_sales": 880,
-   "extra_growth_pct": 11.6,
+  "listed": {
+   "repeat_sales": 265,
+   "extra_growth_pct": 8.5,
    "range_pct": [
-    10.2,
-    12.9
+    6.2,
+    12.4
    ],
-   "typical_first_price": 203000.0
+   "typical_first_price": 217000.0
+  },
+  "loft": {
+   "repeat_sales": 12375,
+   "extra_growth_pct": 15.6,
+   "range_pct": [
+    15.1,
+    16.1
+   ],
+   "typical_first_price": 242000.0
+  },
+  "new_home": {
+   "repeat_sales": 2147,
+   "extra_growth_pct": 8.2,
+   "range_pct": [
+    5.9,
+    10.1
+   ],
+   "typical_first_price": 230000.0
+  },
+  "other": {
+   "repeat_sales": 4063,
+   "extra_growth_pct": 7.8,
+   "range_pct": [
+    6.8,
+    8.8
+   ],
+   "typical_first_price": 204000.0
+  },
+  "outbuilding": {
+   "repeat_sales": 7245,
+   "extra_growth_pct": 9.0,
+   "range_pct": [
+    8.5,
+    9.7
+   ],
+   "typical_first_price": 210000.0
+  },
+  "rear": {
+   "repeat_sales": 38700,
+   "extra_growth_pct": 8.7,
+   "range_pct": [
+    8.5,
+    9.0
+   ],
+   "typical_first_price": 185000.0
+  },
+  "side": {
+   "repeat_sales": 4843,
+   "extra_growth_pct": 10.9,
+   "range_pct": [
+    10.3,
+    11.4
+   ],
+   "typical_first_price": 200000.0
   },
   "split": {
-   "repeat_sales": 73,
-   "extra_growth_pct": 1.7,
+   "repeat_sales": 277,
+   "extra_growth_pct": -1.5,
    "range_pct": [
-    -8.0,
-    7.9
+    -7.0,
+    3.5
    ],
-   "typical_first_price": 170000.0
+   "typical_first_price": 150000.0
   },
   "trees": {
-   "repeat_sales": 169,
-   "extra_growth_pct": 2.0,
+   "repeat_sales": 286,
+   "extra_growth_pct": 3.1,
    "range_pct": [
-    0.1,
-    5.0
+    1.8,
+    4.9
    ],
-   "typical_first_price": 295000.0
+   "typical_first_price": 302000.0
   },
   "two_storey": {
-   "repeat_sales": 4537,
-   "extra_growth_pct": 19.0,
+   "repeat_sales": 25820,
+   "extra_growth_pct": 18.1,
    "range_pct": [
-    17.9,
-    20.1
+    17.7,
+    18.6
    ],
-   "typical_first_price": 205000.0
+   "typical_first_price": 190000.0
   },
   "windows": {
-   "repeat_sales": 564,
-   "extra_growth_pct": 6.2,
+   "repeat_sales": 2624,
+   "extra_growth_pct": 6.0,
    "range_pct": [
-    4.1,
-    7.8
+    5.1,
+    7.0
    ],
-   "typical_first_price": 241000.0
+   "typical_first_price": 215000.0
   },
   "_neighbours_without": {
-   "repeat_sales": 350389,
+   "repeat_sales": 2239754,
    "extra_growth_pct": 0.0
   }
  },
- "seconds": 223
+ "seconds": 741
 }
