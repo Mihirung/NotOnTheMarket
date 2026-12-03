@@ -98,9 +98,11 @@ class Plans:
         # homes and their postcodes
         hk = pd.Series(np.asarray(homes_key)); hp = pd.Series(np.asarray(home_pc)).astype(str).str.upper().str.strip()
         hp = hp.groupby(hk).first()
+        pc = pc.to_numpy().astype(str)                              # plain strings: np.isin on objects compares one by one
         self.homes = hp.index.to_numpy(np.int64)                     # sorted unique home keys
-        self.pcs = np.unique(np.concatenate([hp.to_numpy(), pc.to_numpy()]))
-        self.pc_homes = np.bincount(np.searchsorted(self.pcs, hp.to_numpy()), minlength=len(self.pcs)).astype(np.float32)
+        hpv = hp.to_numpy().astype(str)
+        self.pcs = np.unique(np.concatenate([hpv, pc]))
+        self.pc_homes = np.bincount(np.searchsorted(self.pcs, hpv), minlength=len(self.pcs)).astype(np.float32)
         sec = lambda s: pd.Series(s).str.slice(0, -2).str.strip().to_numpy()   # noqa: E731  'AB1 2CD' -> 'AB1 2'
         self.secs = np.unique(sec(self.pcs))
         self.pc_sec = np.searchsorted(self.secs, sec(self.pcs))
@@ -111,15 +113,15 @@ class Plans:
         g = g[g.lsoa.notna()]
         lsoa_of = pd.Series(g.lsoa.astype(str).to_numpy(), index=g.postcode.astype(str).str.upper().str.strip())
         lsoa_of = lsoa_of[~lsoa_of.index.duplicated()]
-        self.lsoas = np.unique(lsoa_of.to_numpy())
-        al = lsoa_of.reindex(pc.to_numpy()).fillna("").to_numpy().astype(str)
+        self.lsoas = np.unique(lsoa_of.to_numpy().astype(str))
+        al = lsoa_of.reindex(pc).fillna("").to_numpy().astype(str)
         ok = np.isin(al, self.lsoas) & a.on_sale_record.fillna(False).to_numpy()   # coverage where homes are matched
         self.cov = np.sort(np.searchsorted(self.lsoas, al[ok]).astype(np.int64) * M + a.s.to_numpy()[ok])
         hl = lsoa_of.reindex(self.pcs).fillna("").to_numpy().astype(str)
         self.pc_lsoa = np.where(np.isin(hl, self.lsoas), np.searchsorted(self.lsoas, hl), -1)
 
         # around: every application with a postcode, by postcode; new homes and conversions by sector
-        pi = np.searchsorted(self.pcs, pc.to_numpy()); okp = (pi < len(self.pcs)) & (self.pcs[np.minimum(pi, len(self.pcs) - 1)] == pc.to_numpy()) & (pc.str.len() >= 5).to_numpy()
+        pi = np.searchsorted(self.pcs, pc); okp = (pi < len(self.pcs)) & (self.pcs[np.minimum(pi, len(self.pcs) - 1)] == pc) & (np.char.str_len(pc) >= 5)
         self.pc_ev = np.sort(pi[okp].astype(np.int64) * M + a.s.to_numpy()[okp])
         dev = (a.job_new_home | a.job_split).to_numpy() & okp
         self.sec_ev = np.sort(self.pc_sec[pi[dev]].astype(np.int64) * M + a.s.to_numpy()[dev])
@@ -146,7 +148,7 @@ class Plans:
         scored on the first of month `t0` (same reckoning). Returns float32 (n, len(COLS))."""
         keys = np.asarray(keys, np.int64); t0 = np.asarray(t0, np.int64); bought = np.asarray(bought, np.int64)
         n = len(keys); out = np.full((n, len(COLS)), np.nan, np.float32); c = {k: i for i, k in enumerate(COLS)}
-        pcs = pd.Series(np.asarray(pcs)).astype(str).str.upper().str.strip().to_numpy()
+        pcs = pd.Series(np.asarray(pcs)).astype(str).str.upper().str.strip().to_numpy().astype(str)
         pi = np.searchsorted(self.pcs, pcs); pi = np.minimum(pi, len(self.pcs) - 1); pok = self.pcs[pi] == pcs
         li = np.where(pok, self.pc_lsoa[pi], -1)
         cov = (li >= 0) & (_count(self.cov, np.maximum(li, 0) * M + t0 - 36, np.maximum(li, 0) * M + t0) >= 3)
