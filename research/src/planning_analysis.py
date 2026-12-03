@@ -57,11 +57,15 @@ class Fit:
     """Least squares on block sums, so resampling homes (blocks) is cheap."""
 
     def __init__(self, X, y, blk, w=None):
+        """X, y, w in rows sorted by block (main() sorts the home-years once, so no copy is made here)."""
         w = np.ones(len(y)) if w is None else w
-        order = np.argsort(blk, kind="stable"); cuts = np.searchsorted(blk[order], np.arange(NB + 1))
-        X, y, w = X[order], y[order], w[order]
-        self.XtX = np.stack([(X[a:b] * w[a:b, None]).T @ X[a:b] for a, b in zip(cuts[:-1], cuts[1:])])
-        self.Xty = np.stack([(X[a:b] * w[a:b, None]).T @ y[a:b] for a, b in zip(cuts[:-1], cuts[1:])])
+        assert np.all(np.diff(blk) >= 0), "rows must be sorted by block"
+        cuts = np.searchsorted(blk, np.arange(NB + 1))
+        XtX, Xty = [], []
+        for a, b in zip(cuts[:-1], cuts[1:]):
+            x = X[a:b].astype(np.float64)
+            XtX.append((x * w[a:b, None]).T @ x); Xty.append((x * w[a:b, None]).T @ y[a:b])
+        self.XtX, self.Xty = np.stack(XtX), np.stack(Xty)
 
     def coef(self, wb=None):
         A = self.XtX.sum(0) if wb is None else np.tensordot(wb, self.XtX, 1)
@@ -81,13 +85,18 @@ def controls(df):
     parts = [pd.get_dummies(df.ptype, prefix="pt"), pd.get_dummies(ten, prefix="ten"),
              pd.get_dummies(df.year, prefix="yr"), pd.get_dummies(pd.cut(df.price_pct, 5, labels=False), prefix="pp"),
              df[["leasehold"]].astype(float)]
-    return pd.concat(parts, axis=1).astype(float)
+    return pd.concat(parts, axis=1).astype(np.float32)
+
+
+_C = {}
 
 
 def effect(df, cols, w):
     """Each column's change in the yearly chance of a sale (percentage points), like for like."""
-    C = controls(df)
-    X = np.column_stack([C.to_numpy(), df[cols].to_numpy(float)])
+    if _C.get("n") != len(df):                            # the controls are the same for every call: build them once
+        _C["n"], _C["C"] = len(df), controls(df).to_numpy(np.float32)
+    C = _C["C"]
+    X = np.column_stack([C, df[cols].to_numpy(np.float32)])
     f = Fit(X, df.y.to_numpy(float), df.blk.to_numpy(), w)
     k = np.arange(C.shape[1], X.shape[1])
     est, lo, hi = f.ci(k)
@@ -181,7 +190,7 @@ def history(df, apps):
 
 
 # ---------------------------------------------------------------- tests
-def test_on_top(P, df, H):
+def test_on_top(P, df, hcols):
     """Do the planning features add to the national model's score?"""
     import lightgbm as lgb
     import signals as SG
@@ -195,8 +204,8 @@ def test_on_top(P, df, H):
         b = min(a + 500_000, len(df))
         score[a:b] = bst.predict(full_features(P, df.row.to_numpy()[a:b], df.year.to_numpy()[a:b], fams, lookups), num_threads=4)
     lg = np.log(np.clip(score, 1e-4, 1 - 1e-4) / (1 - np.clip(score, 1e-4, 1 - 1e-4)))
-    feats = [c for c in H.columns if not c.startswith("since_")]
-    Z = np.column_stack([lg, H[feats].to_numpy(float)])
+    feats = [c for c in hcols if not c.startswith("since_")]
+    Z = np.column_stack([lg, df[feats].to_numpy(np.float32)])
     tr = df.year.to_numpy() <= 2014; te = ~tr
     y = df.y.to_numpy(); w = df.w.to_numpy()
     res = {}
@@ -335,6 +344,8 @@ def main():
     P, df = risk_rows(linked, pcs)
     H = history(df, linked)
     D = pd.concat([df.reset_index(drop=True), H.reset_index(drop=True)], axis=1)
+    hcols = list(H.columns); del H, df
+    D = D.sort_values("blk", kind="stable").reset_index(drop=True)      # Fit reads the rows block by block
     w = D.w.to_numpy()
     timing = ["applied_1y", "applied_2_3y", "approved_1y", "approved_2_3y", "refused_1y", "refused_2_3y", "withdrawn_1y", "pending"]
     R["timing"], R["base_rate"] = effect(D, timing, w)
@@ -343,7 +354,7 @@ def main():
     for st in ("approved", "refused"):
         cols = []
         for k in range(-3, 7):
-            c = f"ev_{st}_{k}"; D[c] = (D[f"since_{st}"] == k).astype(float); cols.append(c)
+            c = f"ev_{st}_{k}"; D[c] = (D[f"since_{st}"] == k).astype(np.float32); cols.append(c)
         e, _ = effect(D, cols, w)
         ev[st] = {int(c.split("_")[-1]): v for c, v in e.items()}
     R["by_year"] = ev
@@ -351,11 +362,11 @@ def main():
     jobs = [f"job_{j}" for j in JOB_ORDER if D[f"job_{j}"].sum() >= 200]
     R["by_job"], _ = effect(D, jobs, w)
     say("by job:", R["by_job"])
-    hints = [c for c in H.columns if c.startswith("hint_") and D[c].sum() >= 200]
+    hints = [c for c in hcols if c.startswith("hint_") and D[c].sum() >= 200]
     if hints:
         R["by_description_of_home"], _ = effect(D, hints, w)
         say("what the description says about the home:", R["by_description_of_home"])
-    R["on_top_of_model"] = test_on_top(P, D, H)
+    R["on_top_of_model"] = test_on_top(P, D, hcols)
     say("on top:", R["on_top_of_model"])
     del P
     R["approval"] = test_approval(apps)
