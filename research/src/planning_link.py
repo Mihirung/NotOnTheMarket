@@ -165,7 +165,8 @@ def load_raw():
     t = pd.concat(parts, ignore_index=True); del parts
     # an application can be listed under an old district, a new unitary and a joint planning service at once
     t = t.drop_duplicates("name")
-    return t.drop_duplicates(["uid", "address"]) if {"uid", "address"} <= set(t.columns) else t
+    t = t.drop_duplicates(["uid", "address"]) if {"uid", "address"} <= set(t.columns) else t
+    return t.reset_index(drop=True)              # main() places readings by position
 
 
 def main():
