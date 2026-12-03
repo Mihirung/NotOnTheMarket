@@ -23,11 +23,13 @@ Columns
                                the last three years, per thousand homes with a sale record
   coverage
     covered                    1 where the councils fetched so far cover the home's area in the three years
-                               before the scoring day (at least three applications in its LSOA); the other
+                               before the scoring day (at least three applications matched to homes in its
+                               LSOA); the other
                                columns are blank where it is 0, so "no application" is never read into a
                                gap in the data
 
-Councils whose download is still in progress are left out, so a council is either whole or absent.
+Councils whose download is still in progress are left out, so a council is either whole or absent. (A new
+unitary's older applications come back under the old districts' names, which are kept.)
 """
 import json
 from pathlib import Path
@@ -59,6 +61,13 @@ def complete_councils():
     return [a for a in PF.england_and_wales(s["areas"]) if all(f"{a}|{y0}-{y1}" in s["done"] for y0, y1 in PF.YEARS)]
 
 
+def incomplete_councils():
+    """PlanIt areas with some spans fetched and some not (their applications are left out)."""
+    import planit_fetch as PF
+    s = json.load(open(STATE))
+    return [a for a in PF.england_and_wales(s["areas"]) if not all(f"{a}|{y0}-{y1}" in s["done"] for y0, y1 in PF.YEARS)]
+
+
 def ym_of(d):
     d = pd.to_datetime(d, errors="coerce")
     return np.where(d.isna(), -1, d.dt.year.fillna(0).astype("int64") * 12 + d.dt.month.fillna(1).astype("int64") - 1)
@@ -79,7 +88,7 @@ class Plans:
     def __init__(self, homes_key, home_pc, say=print):
         a = pd.read_parquet(APPS, columns=["area_name", "postcode", "state", "start", "decided", "key", "on_sale_record"]
                             + [f"job_{j}" for _, js in LAST_JOBS for j in js])
-        keep = a.area_name.isin(complete_councils())
+        keep = ~a.area_name.isin(incomplete_councils())     # old districts come back under their own names
         say(f"applications: {len(a):,}, of which in councils fetched in full: {int(keep.sum()):,}")
         a = a[keep].reset_index(drop=True)
         a["s"] = ym_of(a.start); a["d"] = ym_of(a.decided)
@@ -102,7 +111,7 @@ class Plans:
         lsoa_of = pd.Series(g.lsoa.to_numpy(), index=g.postcode.str.upper().str.strip())
         self.lsoas = np.unique(lsoa_of.dropna().astype(str).to_numpy())
         al = lsoa_of.reindex(pc.to_numpy()).astype(str).to_numpy()
-        ok = np.isin(al, self.lsoas)
+        ok = np.isin(al, self.lsoas) & a.on_sale_record.fillna(False).to_numpy()   # coverage where homes are matched
         self.cov = np.sort(np.searchsorted(self.lsoas, al[ok]).astype(np.int64) * M + a.s.to_numpy()[ok])
         hl = lsoa_of.reindex(self.pcs).astype(str).to_numpy()
         self.pc_lsoa = np.where(np.isin(hl, self.lsoas), np.searchsorted(self.lsoas, hl), -1)
