@@ -152,11 +152,17 @@ def key_of(pc, paon, saon):
 
 
 def load_raw():
-    rows = []
+    """Every application in the units planit_fetch.py has finished (a unit still being fetched is left out)."""
+    done = json.load(open(RAW.parent / "state.json"))["done"]
+    units = {f"{u.split('|')[0]}_{u.split('|')[1].replace('-', '_')}" for u in done}
+    parts = []
     for f in sorted(RAW.glob("*.json.gz")):
-        d = json.load(gzip.open(f))
-        rows += d.get("records", [])
-    t = pd.DataFrame(rows)
+        if f.name.rsplit("_", 1)[0] not in units:
+            continue
+        recs = json.load(gzip.open(f)).get("records", [])
+        if recs:
+            parts.append(pd.DataFrame(recs))
+    t = pd.concat(parts, ignore_index=True); del parts
     # an application can be listed under an old district, a new unitary and a joint planning service at once
     t = t.drop_duplicates("name")
     return t.drop_duplicates(["uid", "address"]) if {"uid", "address"} <= set(t.columns) else t
