@@ -108,12 +108,14 @@ class Plans:
 
         # coverage: applications per LSOA per month, read as at least three in the three years before a day
         g = pd.read_parquet(GEO, columns=["postcode", "lsoa"])
-        lsoa_of = pd.Series(g.lsoa.to_numpy(), index=g.postcode.str.upper().str.strip())
-        self.lsoas = np.unique(lsoa_of.dropna().astype(str).to_numpy())
-        al = lsoa_of.reindex(pc.to_numpy()).astype(str).to_numpy()
+        g = g[g.lsoa.notna()]
+        lsoa_of = pd.Series(g.lsoa.astype(str).to_numpy(), index=g.postcode.astype(str).str.upper().str.strip())
+        lsoa_of = lsoa_of[~lsoa_of.index.duplicated()]
+        self.lsoas = np.unique(lsoa_of.to_numpy())
+        al = lsoa_of.reindex(pc.to_numpy()).fillna("").to_numpy().astype(str)
         ok = np.isin(al, self.lsoas) & a.on_sale_record.fillna(False).to_numpy()   # coverage where homes are matched
         self.cov = np.sort(np.searchsorted(self.lsoas, al[ok]).astype(np.int64) * M + a.s.to_numpy()[ok])
-        hl = lsoa_of.reindex(self.pcs).astype(str).to_numpy()
+        hl = lsoa_of.reindex(self.pcs).fillna("").to_numpy().astype(str)
         self.pc_lsoa = np.where(np.isin(hl, self.lsoas), np.searchsorted(self.lsoas, hl), -1)
 
         # around: every application with a postcode, by postcode; new homes and conversions by sector
