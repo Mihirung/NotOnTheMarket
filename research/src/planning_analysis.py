@@ -357,6 +357,7 @@ def main():
             c = f"ev_{st}_{k}"; D[c] = (D[f"since_{st}"] == k).astype(np.float32); cols.append(c)
         e, _ = effect(D, cols, w)
         ev[st] = {int(c.split("_")[-1]): v for c, v in e.items()}
+        D.drop(columns=cols, inplace=True)
     R["by_year"] = ev
     say("by year:", ev)
     jobs = [f"job_{j}" for j in JOB_ORDER if D[f"job_{j}"].sum() >= 200]
