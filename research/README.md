@@ -297,6 +297,7 @@ python src/planning_link.py                     # join them to homes with a sale
 python src/screen_planning.py                   # do they help on homes not yet listed? (Dec 2026: no clear gain)
 python src/planning_analysis.py                 # timing, approval and value added by job
 python src/planning_report.py                   # outputs/planning/PLANNING.md
+python src/export_planning_site.py outputs/site5 # the owner page's "Move or improve?" figures (council level only); rerun as councils are added
 python src/gazette_fetch.py data/gazette deceased days 12 2016
 python src/gazette_test.py deceased             # do homes in a deceased-estate notice sell soon after?
 

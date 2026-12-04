@@ -355,6 +355,11 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-top:9px}
 
 /* seller */
 .offerhero{max-width:720px;margin:0 auto}
+.impctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.impctl select{font:inherit;font-size:14px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);max-width:100%}
+.impjobs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.impstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px;margin:18px 0 12px}
+.impstats .stat .k{line-height:1.45}
 .offerbig{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;
   font-size:clamp(29px,5vw,45px);color:var(--accent-deep);letter-spacing:-.02em}
 .actions{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0 8px}
@@ -1768,6 +1773,50 @@ function vCampaign(){
 }
 function resetDemo(){ S=structuredClone(DEFAULTS); save(); go("/"); }
 
+/* ---------- move or improve? (council-level planning figures, planning.json) ---------- */
+let PLAN = null, PLAN_ASKED = false;
+const IMP = {ex: null, council: null, job: "loft"};
+function impLoad(){
+  if(PLAN_ASKED) return; PLAN_ASKED = true;
+  fetch("planning.json").then(r=>r.ok?r.json():null).then(j=>{ if(!j) return; PLAN=j; impRefresh(); }).catch(()=>{});
+}
+function impRefresh(){ const el=document.getElementById("improve"); if(el && IMP.ex) el.innerHTML=impBody(IMP.ex); }
+function impSet(k,v){ IMP[k]=v; impRefresh(); }
+function impBody(ex){
+  if(IMP.ex!==ex){ IMP.ex = ex; IMP.council = null; }
+  const head = `<div class="eyebrow">Move or improve?</div>
+      <h3 style="margin:6px 0 4px">If you would rather extend, here is what the public record says</h3>`;
+  if(!PLAN){ impLoad(); return head+`<p class="note">Loading the planning record…</p>`; }
+  const P = PLAN, J = P.jobs, names = Object.keys(P.councils).sort((a,b)=>a.localeCompare(b));
+  if(IMP.council===null) IMP.council = P.sectors[ex.sector] || "";
+  const c = IMP.council && P.councils[IMP.council], j = J[IMP.job], cj = c && c.jobs[IMP.job];
+  const pct = v => Math.round(100*v)+"%", n = v => v.toLocaleString("en-GB"), lab = j.label.toLowerCase();
+  const own = P.sectors[ex.sector];
+  const approved = cj
+    ? `<div class="v num">${pct(cj[0])}</div><div class="k">of ${lab} applications approved in ${esc(IMP.council)} (${n(cj[1])} decided; ${pct(j.approved)} across all ${P.councils_n} councils)</div>`
+    : c
+    ? `<div class="v num">${pct(j.approved)}</div><div class="k">of ${lab} applications approved across all ${P.councils_n} councils. ${esc(IMP.council)} decided too few to say on its own; it approves ${pct(c.approved)} of home improvements overall.</div>`
+    : `<div class="v num">${pct(j.approved)}</div><div class="k">of ${lab} applications approved across the ${P.councils_n} councils whose full record we hold (${n(j.decided)} decided)</div>`;
+  const gain = Math.round(ex.est_value*j.extra_growth_pct/100/1000)*1000;
+  const stay = j.sale_after_approval;
+  return head+`
+      <p style="color:var(--muted);font-size:15px;margin:0 0 4px">Plenty of owners weigh a move against more space where they are. These are figures for whole councils,
+        from every householder application decided from ${P.years[0]} to ${P.years[1]} in the ${P.councils_n} councils whose full record we hold. Nothing here is about your home.</p>
+      <div class="impctl"><label class="note" for="impcouncil">Council</label>
+        <select id="impcouncil" onchange="impSet('council',this.value)"><option value="">All ${P.councils_n} councils</option>${
+          names.map(k=>`<option value="${esc(k)}"${k===IMP.council?" selected":""}>${esc(k)}</option>`).join("")}</select></div>
+      <div class="impjobs" role="group" aria-label="The work">${Object.entries(J).map(([k,v])=>
+        `<button class="chip${k===IMP.job?" on":""}" aria-pressed="${k===IMP.job}" onclick="impSet('job','${k}')">${esc(v.label)}</button>`).join("")}</div>
+      ${!own&&!IMP.council?`<p class="note" style="margin:6px 0 0">Your council is not among the ${P.councils_n} yet, so these are the figures across all of them.</p>`:""}
+      <div class="impstats">
+        <div class="stat">${approved}</div>
+        <div class="stat"><div class="v num">+${j.extra_growth_pct.toFixed(1)}%</div><div class="k">extra price growth, against neighbouring homes over the same years, when a home sold after a ${lab} (${n(j.repeat_sales)} repeat sales). About <b>${GBP(gain)}</b> on a home worth ${GBP(ex.est_value)}, before the cost of the work.</div></div>
+        ${stay?`<div class="stat"><div class="v num">${stay<1?Math.round(100*(1-stay))+"% less":Math.round(100*(stay-1))+"% more"}</div><div class="k">likely to sell in the three years after approval than similar owners: most people who build stay put for a while.</div></div>`:""}
+      </div>
+      <p class="note" style="margin:0">If staying suits you better, nothing is lost: this offer simply lapses. If moving suits you better, it stands.
+        Approval shares partly reflect how each council records its decisions; the price figures are averages across all ${P.councils_n} councils.</p>`;
+}
+
 function vOffer(code){
   let ex = Object.values(DATA.cities).flatMap(c=>c.exemplars).find(e=>e.code===code);
   if(!ex){ const a=(code.match(/^[A-Z]+/)||[""])[0];
@@ -1829,6 +1878,7 @@ function vOffer(code){
       ${sunBoxes(g,city)}`:""}
       <p class="note" style="margin:10px 0 0">In this prototype the owner is fictional, so the drawing is of a real house on the same postcode. In the live product it is your own.</p>
     </div>`;})()}
+    <div class="panel" id="improve" style="margin-top:30px">${impBody(ex)}</div>
     <div id="faqs" style="margin-top:32px">
       <div class="eyebrow">Fair questions</div>
       <details class="faq" open><summary>How did you get my address, and what do you know?</summary>
