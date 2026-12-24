@@ -21,8 +21,8 @@ The scripts find the session scratchpad themselves; set `QM_SCRATCH` to override
 
 ## Recovery on a new machine
 
-1. `apt-get install -y zstd`; `pip install --break-system-packages "pandas>=2.2,<3" pyarrow
-   numpy lightgbm scipy scikit-learn matplotlib numba geopandas shapely pyproj rasterio zstandard`.
+1. `apt-get install -y zstd`; `pip install --break-system-packages -r research/requirements.txt`
+   (pandas must stay below 3).
 2. List the backup folder with the Drive connector (`search_files`, 1,000 per page, folders and
    Google Docs excluded) and feed each saved result file to `restore_manifest.py`.
 3. For each data part: `restore_helper.py todo <part>`, download the listed pieces with

@@ -26,6 +26,7 @@
 # repeat or skip steps.
 cd "$(dirname "$0")/.." || exit 1
 export PYTHONPATH=research/src
+export ARROW_DEFAULT_MEMORY_POOL=system MALLOC_ARENA_MAX=2   # newer pyarrow reserves far more address space under the cap
 # MEMORY_CAP_GB: a job that outgrows it stops with an error instead of starving everything else on the machine
 [ -n "${MEMORY_CAP_GB:-}" ] && ulimit -v $((MEMORY_CAP_GB * 1024 * 1024))
 CACHE=research/outputs/site5_cache

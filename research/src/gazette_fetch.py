@@ -71,6 +71,8 @@ def get(url):
             _last[0] = time.time()
             if e.code == 404:
                 return None
+            if e.code == 403 and attempt >= 2:       # the site's bot check refuses this machine: do not wait hours
+                raise SystemExit("refused (HTTP 403) three times: the site is blocking this machine; giving up")
             ra = e.headers.get("Retry-After") if e.headers else None
             pause = int(ra) if ra and ra.isdigit() else 60 * 2 ** attempt
             print(f"{dt.datetime.now():%F %T} HTTP {e.code}; waiting {pause}s", flush=True)
