@@ -183,6 +183,10 @@ def fetch(out, areas):
     if areas == ["--all"]:                            # the whole of England and Wales (needs the area list once)
         resolve_areas(cl, st, AREAS[:1])
         areas = england_and_wales(st.s["areas"])
+        prio = out / "priority.json"                  # optional: the councils with most home sales first
+        if prio.exists():
+            rank = {n: i for i, n in enumerate(json.load(open(prio)))}
+            areas = sorted(areas, key=lambda n: rank.get(n, len(rank)))
         log(f"{len(areas)} planning authorities in England and Wales to fetch, priority list first")
     for area in resolve_areas(cl, st, areas):
         for y0, y1 in YEARS:
