@@ -193,7 +193,13 @@ def fetch(out, areas):
             unit = f"{area}|{y0}-{y1}"
             if unit in st.s["done"]:
                 continue
-            page, got, sz = 1, 0, PG_SZ
+            page, got, sz, expected = 1, 0, PG_SZ, None
+            first = out / "raw" / f"{area}_{y0}_{y1}_001.json.gz"
+            if first.exists():                          # resuming: keep the page size the saved pages used
+                d1 = json.load(gzip.open(first))
+                n1, t1 = len(d1.get("records", [])), d1.get("total") or 0
+                if 0 < n1 < t1:
+                    sz = n1
             while True:
                 f = out / "raw" / f"{area}_{y0}_{y1}_{page:03d}.json.gz"
                 if f.exists():
@@ -215,9 +221,20 @@ def fetch(out, areas):
                         f"({nbytes / 1000:.0f} kB); {st.used()} requests tonight")
                 got += len(d.get("records", []))
                 total = d.get("total") or 0
+                if expected is None:
+                    expected = total
                 if not d.get("records") or got >= total:
                     break
                 page += 1
+            if expected and got < expected:             # an empty page before the end: do not call the unit done
+                short = st.s.setdefault("short", {})
+                if not short.get(unit):                 # retry the rest next time; accept on a second shortfall
+                    short[unit] = got; st.save()
+                    if f.exists() and not d.get("records"):
+                        f.unlink()
+                    log(f"{unit}: only {got} of {expected}; will retry the remaining pages")
+                    continue
+                log(f"{unit}: still {got} of {expected} after a retry; accepting")
             st.s["done"][unit] = got; st.save()
     if not st.s["areas"]:
         log("no areas could be listed; stopping without marking anything done")
