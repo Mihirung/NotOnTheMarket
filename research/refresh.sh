@@ -17,6 +17,8 @@
 #    (the default: homes likely to sell and not yet on the market, with certificates) or "year" (a sale in the
 #    next twelve months).
 #
+# 5. The homes map: every home in the top quarter, with its filters (home_uprn.py, export_homes.py, web/pack.py).
+#
 # Run it weekly: the notices change every day, and read once a year they add less than half of what they add
 # read as they appear (outputs/signals/NOTICE_MONTHLY.md); the sales change monthly. Building the page (web/build.py) and publishing
 # it are separate steps. A step that fails stops the run, except the notices: the site is then refreshed without
@@ -62,5 +64,13 @@ step "export the site"
 run python research/src/export_site_v5.py export $CACHE research/data/geo_postcode.parquet \
     research/outputs/national research/outputs/lab research/outputs/site5
 run python research/src/export_travel.py research/outputs/site5
+# the homes map (web/homes.html): which property each home is, then its data, compressed into the site's folder. The streets
+# (export_streets.py) and plot boundaries (export_plots.py) change rarely and are made by hand.
+step "homes map"
+python research/src/official_uprn.py >> "$LOG" 2>&1 || echo "OFFICIAL PROPERTY NUMBERS NOT READ: those on disk are used" | tee -a "$LOG"
+run python research/src/home_uprn.py
+run python research/src/export_homes.py research/outputs/homes_map
+run python web/pack.py research/outputs/homes_map research/outputs/site5
+cp web/homes.html research/outputs/site5/homes.html
 step "refresh finished"
 grep -E "^live:|taken as the year before|scored homes have a notice|owned homes scored|NOT READ|nothing new|no certificate token|listed, " "$LOG" | tail -10

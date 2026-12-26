@@ -378,6 +378,11 @@ details.faq p{color:var(--muted);font-size:15px;margin:10px 0 2px}
 .footer .mono{font-size:11.5px}
 .fadein{animation:fi .4s ease}
 @keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.homesmode{height:100vh;height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:hidden}
+.homesmode .wrap{max-width:none;height:100%;padding:0;display:flex;flex-direction:column}
+.homesmode .top{padding:9px 16px;flex:none;max-width:100vw}.homesmode .topright,.homesmode .topnav{min-width:0;max-width:100%}.homesmode #app{flex:1;min-height:0}.homesmode .footer{display:none}
+.homesframe{display:block;width:100%;height:100%;border:0;border-top:1px solid var(--line)}
+@media (max-width:640px){.homesmode .brand{display:none}.homesmode .topnav{flex-wrap:nowrap;overflow-x:auto}.homesmode .tlink{white-space:nowrap}}
 @media (prefers-reduced-motion:reduce){.fadein{animation:none}.postcard.tilt{transform:none}}
 </style>
 
@@ -1005,12 +1010,13 @@ function route(){ const h=(location.hash||"#/").slice(1);
   if(m) return {v:"offer",code:m[1].toUpperCase()};
   if(h.startsWith("/search")) return {v:"search"};
   if(h.startsWith("/results")) return {v:"results"};
+  if(h.startsWith("/homes")) return {v:"homes"};
   if(h.startsWith("/campaign")) return {v:"campaign"};
   return {v:"home"};
 }
 function nav(cur){
   return [["/","Why Quiet Market","home"],["/search","Where you'd live","search"],
-    ["/results","What's out there","results"],["/campaign","Your campaign","campaign"]]
+    ["/results","What's out there","results"],["/homes","Homes map","homes"],["/campaign","Your campaign","campaign"]]
     .map(([p,l,k])=>`<a class="tlink ${cur===k?"on":""}" href="#${p}">${l}</a>`).join("");
 }
 
@@ -1592,7 +1598,8 @@ function vResults(){
         <b class="num">${Math.max(1,Math.round(s.n*0.032)).toLocaleString()}</b>.</div>
       ${asOf()?`<div class="mono" style="font-size:11px;color:var(--muted);margin-top:8px">${esc(asOf())}</div>`:""}
     </div>
-    <a class="btn ghost" href="#/search">Change what matters</a>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#/homes" onclick="return toHomes()">See the likeliest on the map</a>
+    <a class="btn ghost" href="#/search">Change what matters</a></div>
   </div>
 
   ${warm.length?`
@@ -1904,8 +1911,16 @@ function vOffer(code){
 }
 
 /* ---------- render ---------- */
+/* The homes map is a page of its own (homes.html), shown in a frame so its map keeps the whole screen. A search
+   made here is carried over through this browser's storage, which the two pages share. */
+function toHomes(){ try{ localStorage.setItem("homes-from-brief", JSON.stringify(S.brief)); }catch(e){} go("/homes"); return false; }
 function render(){
-  const r=route();
+  const r=route(), homes=r.v==="homes";
+  document.body.classList.toggle("homesmode", homes);
+  if(homes){ document.getElementById("nav").innerHTML=nav("homes"); document.getElementById("citysw").innerHTML="";
+    const app=document.getElementById("app"); if(!app.querySelector(".homesframe")) app.innerHTML=`<iframe class="homesframe" src="homes.html" title="Homes map"></iframe>`;
+    const on=document.querySelector(".tlink.on"); if(on) on.parentNode.scrollLeft=on.offsetLeft-60;
+    render.lastPage=location.hash; window.scrollTo({top:0}); return; }
   document.getElementById("nav").innerHTML = r.v==="offer"
     ? `<span class="mono" style="font-size:11px;color:var(--muted)">A PRIVATE NOTE FROM A REAL BUYER</span>`
     : nav(r.v);
