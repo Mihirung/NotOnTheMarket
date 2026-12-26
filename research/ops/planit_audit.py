@@ -8,7 +8,7 @@ pages = collections.defaultdict(dict)
 for f in (out/'raw').glob('*.json.gz'):
     m = re.match(r'(.+)_(\d{4})_(\d{4})_(\d{3})\.json\.gz$', f.name)
     if m: pages[f"{m[1]}|{m[2]}-{m[3]}"][int(m[4])] = f
-bad = []
+bad, accepted = [], []
 for unit, got in st['done'].items():
     ps = pages.get(unit, {})
     if not ps: continue
@@ -21,7 +21,12 @@ for unit, got in st['done'].items():
         if n and fr is not None and fr != prev_to + (0 if prev_to == 0 and fr == 0 else 1) and fr != prev_to:
             issue = issue or f"gap before page {k}: from {fr} after {prev_to}"
         if to is not None: prev_to = to
+    if tot and recs < tot and not issue and unit in st.get('short', {}):
+        accepted.append((unit, recs, tot)); continue    # short twice in a row: PlanIt's total is more than it returns
     if tot and recs < tot: issue = issue or f"{recs} of {tot}"
     if issue: bad.append((unit, got, tot, issue))
 print(len(st['done']), 'done units checked;', len(bad), 'with problems')
 for b in bad: print(' ', *b)
+if accepted:
+    print(len(accepted), "accepted after a retry (PlanIt's total is more than it returns; the pages are contiguous):")
+    for a in accepted: print(f"  {a[0]}: {a[1]} of {a[2]}")
