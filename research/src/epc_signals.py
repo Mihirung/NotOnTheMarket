@@ -106,7 +106,8 @@ class Epc:
         self._tables = {}
 
     # ---------------------------------------------------------------- which UPRN is which home
-    def _anchor(self, say):
+    def _spells(self, say):
+        """Which UPRN each sale was, by the only-candidate rule (-1 not known), and the one each home carries forward (spell_u)."""
         # Thirty million sales and as many certificates: each working array is dropped as soon as it has been used,
         # so that the whole fits in memory beside the panel.
         p = self.panel; n = len(p.key)
@@ -142,6 +143,10 @@ class Epc:
         self.spell_u = np.where(last >= 0, spell_u[np.maximum(last, 0)], -1); del last
         say(f"sales since October 2008 matched to one UPRN: {self.matched[self.ym >= self.began].mean():.1%}; "
             f"spells with a known UPRN: {(self.spell_u >= 0).mean():.1%}")
+        return spell_u
+
+    def _anchor(self, say):
+        spell_u = self._spells(say)
         # each UPRN's first anchoring month, and every matched sale of it
         mu, mym = spell_u[self.matched], self.ym[self.matched]; del spell_u
         o2 = np.lexsort((mym, mu)); mu, mym = mu[o2], mym[o2]; del o2

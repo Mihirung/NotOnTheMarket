@@ -38,7 +38,8 @@ COL = ["lag", "nd", "certs", "cands", "rank", "known", "uprns", "kind", "new", "
 
 
 class Match:
-    def __init__(self, p, E):
+    def __init__(self, p, E, ahead=1):
+        self.ahead = ahead                                                                     # months past the purchase in which its certificate may be lodged
         self.g, self.ym, self.new, self.price, self.n_uprn = E.g, E.ym, p.is_new, p.price, E.n_uprn
         k = (E.c_k == 0) | (E.c_k == 3); g, m, u, d = E.c_g[k], E.c_ym[k], E.c_u[k], E.c_k[k] == 3
         o = np.lexsort((m, g)); self.sk, self.su, self.sd, self.sm = g[o] * M + m[o], u[o], d[o], m[o]; del k, g, m, u, d, o
@@ -52,7 +53,7 @@ class Match:
     def pairs(self, rows):
         """Every candidate for each purchase, with the evidence for it."""
         g = self.g[rows].astype("int64"); G, Y = g * M, self.ym[rows].astype("int64"); new = self.new[rows]
-        lo = np.searchsorted(self.sk, G + Y - np.where(new, 30, 20)); n = np.searchsorted(self.sk, G + Y + 2) - lo
+        lo = np.searchsorted(self.sk, G + Y - np.where(new, 30, 20)); n = np.searchsorted(self.sk, G + Y + 1 + self.ahead) - lo
         i = np.repeat(np.arange(len(rows)), n); j = np.repeat(lo, n) + np.arange(n.sum()) - np.repeat(np.cumsum(n) - n, n)
         D = pd.DataFrame({"i": i, "u": self.su[j], "lag": Y[i] - self.sm[j], "nd": self.sd[j]}).sort_values(["i", "u", "lag"])
         certs = D.groupby(["i", "u"], sort=False).size().to_numpy(); D = D.drop_duplicates(["i", "u"]).assign(certs=certs); i = D.i.to_numpy(); lag = D.lag.to_numpy(); q = (G + Y)[i]
