@@ -348,11 +348,22 @@ the three and writes the site's files; run it weekly.
 
 ```bash
 bash refresh.sh                                 # notices to today, sales if reissued, every home scored, the site's files (about an hour)
-python ../web/build.py outputs/site5/site_data.json ../web/template_v5.html outputs/site5/index.html
-bash ../web/check_page.sh outputs/site5         # the page in a headless browser: a last line of [] is a clean run
+bash ../web/check_page.sh outputs/site5_live    # the folder to publish, in a headless browser: a last line of [] is a clean run
 python src/live_check.py                        # the checks behind it, on the up-to-date sale records
 python src/notice_timing.py live 2025 2025      # how soon recent notices are followed by a sale
 ```
+
+`outputs/site5_live` is an exact copy of what is published: `web/pack.py` compresses the site's files and the homes map's
+into it, because one version of the page may hold 256 MB and 512 files. The homes map shows each home's address
+(`home_address.py`, from the Price Paid files) and plot boundaries for the councils held in `data/inspire`. To add a council:
+
+```bash
+cd ..                                                                    # these two read paths from the repository's top folder
+python research/src/export_plots.py add Bristol_City_Council            # the Land Registry's own name for the council's file
+python research/src/export_plots.py research/outputs/homes_map          # rebuilds the boundary files for every council held
+```
+
+Addresses, plots and home-level scores stay in folders git ignores.
 
 The model has only ever scored on a 1 January. `panel2.clock()` moves every
 date on so that the scoring day falls on one, and each feature then reads the

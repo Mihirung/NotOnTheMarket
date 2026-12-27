@@ -438,8 +438,11 @@ function prepArea(c){ if(c && c.cell_cols){ const k=c.cell_cols;
     delete c.cell_cols; } return c; }
 Object.values(DATA.cities).forEach(prepArea);
 const _loading = {};
+/* web/pack.py gzips the large files beside the page; pack.json says which bundle holds each area's postcodes */
+const getz = f => fetch(f+".bin").then(r=>{ if(!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).json(); });
+let _pack = null; const pack = () => _pack ||= fetch("pack.json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).catch(e=>{ _pack=null; throw e; });
 function loadArea(k){ if(DATA.cities[k]) return Promise.resolve(DATA.cities[k]);
-  if(!_loading[k]) _loading[k] = fetch("areas/"+k+".json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); })
+  if(!_loading[k]) _loading[k] = pack().then(p=>p.areas==="json" ? fetch("areas/"+k+".json").then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }) : getz("areas/"+k))
     .then(j=>{ DATA.cities[k]=prepArea(j); return j; }).catch(e=>{ delete _loading[k]; throw e; });
   return _loading[k]; }
 let LOADING = null, LOAD_ERR = null;
@@ -825,7 +828,7 @@ function findPlace(q){ const up=(q||"").trim().toUpperCase().replace(/\s+/g," ")
   if(!up) return Promise.resolve(null);
   const m=up.match(/^([A-Z]{1,2}\d[A-Z\d]?) ?(\d[A-Z]{2})$/);
   if(m){ const pc=m[1]+" "+m[2], area=m[1].match(/^[A-Z]+/)[0];
-    PCS[area] ||= fetch("pc/"+area+".json").then(r=>r.ok?r.json():{}).catch(()=>({}));
+    PCS[area] ||= pack().then(p=>{ const b=p.pc[area]; return b ? (PCS["/"+b] ||= getz("pc/"+b)).then(d=>d[area]||{}) : {}; }).catch(()=>({}));
     return PCS[area].then(d=>d[pc]?{lat:d[pc][0],lon:d[pc][1],label:pc}:null); }
   return loadTravel().then(()=>{ const l=up.toLowerCase(), L=PLACES;
     const hit = L.find(p=>p[0].toLowerCase()===l) || L.find(p=>p[0].toLowerCase().startsWith(l)) || L.find(p=>p[0].toLowerCase().includes(l));
@@ -1214,7 +1217,7 @@ function qmDrawTile(cv, c){
 }
 
 function qmLoad(id){ if(QM.sq.has(id)) return; QM.sq.set(id, {loading:true});
-  fetch("base/sq/"+id+".json").then(r=>r.ok?r.json():null).then(F=>{
+  getz("base/sq/"+id).catch(()=>null).then(F=>{
     if(!F){ QM.sq.set(id,{failed:true}); return; }
     QM.sq.set(id, {D:qmDecode(F)}); const b=QM.idx.get(id).b;
     for(const t of QM.tiles.values()){ const k=2**t.c.z;

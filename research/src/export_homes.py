@@ -3,26 +3,28 @@
 Reads the live scores (export_site_v5.py live), home_uprn.py's answer to which property each home is, and the
 house-by-house and neighbourhood tables, and writes to a folder git ignores:
 
-  h/<AREA>.json     one record per postcode: [postcode, lat, lon, [place...], [home...], [own...]]
+  h/<AREA>.json     one record per postcode: [postcode, lat, lon, [place...], [home...], [own...], [lines, homes]]
                       place: view and light flags (most homes there), clean-air step, open-space step, crime quarter,
                              then km x10 to a good primary, good secondary, station, park, pub, GP and water,
                              then the share of the sector's homes sold in the past five years (%)
                       home (6 each, likeliest first): chance x1000, type, value GBP k, year bought, price GBP k,
                              energy certificate since bought (0 no, 1 on this home, 2 one here that is probably its own)
                       own (4 each): which home, lat and lon from the postcode's (1e-5 degree), its own flags
+                      lines, homes: the streets and towns used there, then each home's number or name in the order above, joined by
+                             "~", with "1|" first where it is not on the first line (home_address.py)
   districts.json    counts by filter band for each postcode district, for the zoomed-out map
   sample.json       a weighted sample of homes with everything above, for zoomed-out counts of the other filters
   homes.json        areas with their boxes, the cut-offs and the dates;   towns.json   names for the search box
 
-A home is put on its own house where home_uprn.py or a planning record settles which it is; otherwise at the middle of its postcode. No
-address is read or written. Homes named in a deceased-estate notice are left out, so the map cannot reveal one.
-The output holds home-level scores: it is for a private page, never the repo.
+A home is put on its own house where home_uprn.py or a planning record settles which it is; otherwise at the middle of its postcode. Homes named in a deceased-estate notice are left out, so the map cannot reveal one.
+The output holds addresses and home-level scores: it is for a private page, never the repo.
 
 Usage: python research/src/export_homes.py <out_dir>
 """
 import json
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +34,8 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 from pyproj import Transformer
 from scipy.spatial import cKDTree
+
+import home_address
 
 CACHE = Path("research/outputs/site5_cache")
 SITE = Path("research/outputs/site5")
@@ -168,14 +172,16 @@ def main(out):
         o = x[x.x.notna()]
         own = H.drop_duplicates(["x", "y"]).set_index(["x", "y"]).bits.reindex(pd.MultiIndex.from_arrays([o.x.astype(int), o.y_.astype(int)])).to_numpy()
         s.loc[o.index, "own"] = np.nan_to_num(own, nan=-1).astype(int)
+    s["no"], s["line"] = home_address.find(s.key.to_numpy()); print(f"with an address {(s.no != '').mean():.2%}")
     gone = s.own < 0; s.loc[gone, ["la", "lo"]] = np.nan
     for a, x in s.groupby("area"):
         rows = []; pcs = x.postcode.to_numpy(); st = np.flatnonzero(np.r_[True, pcs[1:] != pcs[:-1]]); vals = x[["c", "t", "v", "y", "k", "z"]].to_numpy(int)
-        g = G.loc[pcs[st]]; pv = g[place].to_numpy(int); most, turn, la, lo, ow = (x[c].to_numpy() for c in ("most", "turn", "la", "lo", "own")); gl, go = g.lat.to_numpy(), g.lon.to_numpy()
+        g = G.loc[pcs[st]]; pv = g[place].to_numpy(int); most, turn, la, lo, ow = (x[c].to_numpy() for c in ("most", "turn", "la", "lo", "own")); gl, go = g.lat.to_numpy(), g.lon.to_numpy(); num, line = x.no.to_numpy(), x.line.to_numpy()
         for i, b in enumerate(np.r_[st[1:], len(x)]):
             q = st[i]; e = np.flatnonzero(ow[q:b] >= 0); A, O = round(float(gl[i]), 5), round(float(go[i]), 5)
             mine = [v for j in e for v in (int(j), int(round((la[q + j] - A) * 1e5)), int(round((lo[q + j] - O) * 1e5)), int(ow[q + j]))]
-            rows.append([pcs[q], A, O, [int(most[q]), *pv[i].tolist(), int(turn[q])], vals[q:b].ravel().tolist(), mine])
+            ln = line[q:b]; lines = [v for v, _ in Counter(ln.tolist()).most_common()]; no = "~".join(v if w == lines[0] else f"{lines.index(w)}|{v}" for v, w in zip(num[q:b], ln))
+            rows.append([pcs[q], A, O, [int(most[q]), *pv[i].tolist(), int(turn[q])], vals[q:b].ravel().tolist(), mine, [lines, no]])
         dump(out / "h" / f"{a}.json", rows)
         boxes.append([a, *[round(float(v), 4) for v in (g.lat.min(), g.lon.min(), g.lat.max(), g.lon.max())], len(x)])
 

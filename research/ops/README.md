@@ -37,3 +37,7 @@ The scripts find the session scratchpad themselves; set `QM_SCRATCH` to override
    `data/onsud/lad_names.csv`.
 6. Run `backup_incremental.py baseline`, re-create `planit_run.sh` with the contact address,
    and re-enable the nightly and weekly scheduled tasks.
+
+Not in the backup because they can be fetched again: the plot boundaries (`export_plots.py add` for Bath_and_North_East_Somerset_Council,
+Bristol_City_Council, Somerset_Council, South_Gloucestershire_Council and Wiltshire_Council, then build) and the homes' addresses
+(`home_address.py`, about 5 GB read, 15 minutes). The weekly refresh needs both.
