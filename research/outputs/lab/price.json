@@ -1,0 +1,198 @@
+{
+ "homes": 506172,
+ "as_of": "2024-10",
+ "sold": "2025-04 to 2026-03",
+ "market_moved": 0.0093,
+ "rough": {
+  "typical_error": 0.1175,
+  "within_10": 0.4393,
+  "within_20": 0.7097,
+  "lean": -0.0184,
+  "at_same_prices": {
+   "typical_error": 0.1151,
+   "within_10": 0.4474,
+   "within_20": 0.7147,
+   "lean": -0.0106
+  }
+ },
+ "index": {
+  "typical_error": 0.1077,
+  "within_10": 0.4727,
+  "within_20": 0.7425,
+  "lean": -0.0734,
+  "at_same_prices": {
+   "typical_error": 0.1044,
+   "within_10": 0.4838,
+   "within_20": 0.7513,
+   "lean": -0.0664
+  }
+ },
+ "no_floors": {
+  "typical_error": 0.0787,
+  "within_10": 0.5955,
+  "within_20": 0.8453,
+  "lean": -0.0115,
+  "at_same_prices": {
+   "typical_error": 0.0774,
+   "within_10": 0.6011,
+   "within_20": 0.847,
+   "lean": -0.0042
+  }
+ },
+ "model": {
+  "typical_error": 0.0766,
+  "within_10": 0.6075,
+  "within_20": 0.8541,
+  "lean": -0.0146,
+  "at_same_prices": {
+   "typical_error": 0.0749,
+   "within_10": 0.6146,
+   "within_20": 0.8561,
+   "lean": -0.0073
+  }
+ },
+ "inside_before": 0.7748,
+ "widen": 1.064,
+ "inside_range": 0.7998,
+ "range_width": [
+  0.857,
+  1.175
+ ],
+ "by_type": {
+  "Detached": {
+   "homes": 118566,
+   "rough": 0.1132,
+   "typical_error": 0.0809,
+   "within_10": 0.5848,
+   "within_20": 0.8388,
+   "lean": -0.007,
+   "inside": 0.803
+  },
+  "Semi-detached": {
+   "homes": 148215,
+   "rough": 0.1102,
+   "typical_error": 0.0739,
+   "within_10": 0.6224,
+   "within_20": 0.8685,
+   "lean": -0.022,
+   "inside": 0.805
+  },
+  "Terraced": {
+   "homes": 149754,
+   "rough": 0.1107,
+   "typical_error": 0.0745,
+   "within_10": 0.621,
+   "within_20": 0.864,
+   "lean": -0.0245,
+   "inside": 0.795
+  },
+  "Flat": {
+   "homes": 89637,
+   "rough": 0.1598,
+   "typical_error": 0.0793,
+   "within_10": 0.5903,
+   "within_20": 0.8341,
+   "lean": 0.0071,
+   "inside": 0.794
+  }
+ },
+ "by_owned": {
+  "Under 5 years": {
+   "homes": 138520,
+   "rough": 0.0909,
+   "typical_error": 0.0593,
+   "within_10": 0.715,
+   "within_20": 0.9149,
+   "lean": -0.0184,
+   "inside": 0.806
+  },
+  "5 to 9": {
+   "homes": 137272,
+   "rough": 0.1034,
+   "typical_error": 0.0697,
+   "within_10": 0.6506,
+   "within_20": 0.89,
+   "lean": -0.0173,
+   "inside": 0.812
+  },
+  "10 to 19": {
+   "homes": 140228,
+   "rough": 0.1423,
+   "typical_error": 0.0911,
+   "within_10": 0.5382,
+   "within_20": 0.8153,
+   "lean": -0.0093,
+   "inside": 0.789
+  },
+  "20 or more": {
+   "homes": 90152,
+   "rough": 0.1713,
+   "typical_error": 0.1041,
+   "within_10": 0.4844,
+   "within_20": 0.7663,
+   "lean": -0.0065,
+   "inside": 0.788
+  }
+ },
+ "by_price": {
+  "Under \u00a3200k": {
+   "homes": 133123,
+   "rough": 0.1495,
+   "typical_error": 0.0899,
+   "within_10": 0.5425,
+   "within_20": 0.8087,
+   "lean": -0.0224,
+   "inside": 0.787
+  },
+  "\u00a3200k to \u00a3500k": {
+   "homes": 288929,
+   "rough": 0.1052,
+   "typical_error": 0.0692,
+   "within_10": 0.6504,
+   "within_20": 0.8827,
+   "lean": -0.0147,
+   "inside": 0.805
+  },
+  "\u00a3500k to \u00a31m": {
+   "homes": 70193,
+   "rough": 0.1164,
+   "typical_error": 0.0812,
+   "within_10": 0.5834,
+   "within_20": 0.8436,
+   "lean": -0.0032,
+   "inside": 0.804
+  },
+  "Over \u00a31m": {
+   "homes": 13927,
+   "rough": 0.1556,
+   "typical_error": 0.11,
+   "within_10": 0.4609,
+   "within_20": 0.7483,
+   "lean": 0.0104,
+   "inside": 0.788
+  }
+ },
+ "page": {
+  "typical": 0.0766,
+  "within_10": 0.6075,
+  "within_20": 0.8541,
+  "rough": 0.1175,
+  "homes": 506172
+ },
+ "weights": {
+  "pct_mean": 0.231,
+  "pct_age": 0.134,
+  "pc_mean": 0.086,
+  "pc_step": 0.053,
+  "earlier": 0.053,
+  "sect_mean": 0.048,
+  "sec_step": 0.035,
+  "months": 0.034,
+  "pct_m2": 0.031,
+  "log_paid": 0.029,
+  "dist_mean": 0.028,
+  "own_step": 0.026,
+  "dist_step": 0.024,
+  "new": 0.022
+ }
+}

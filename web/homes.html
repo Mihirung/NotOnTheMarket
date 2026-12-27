@@ -69,6 +69,7 @@ select option{background:var(--card);color:var(--ink)}
 .home h3{margin:0;font-size:17px;line-height:1.2;font-weight:600}
 .home h3 button{all:unset;cursor:pointer}.home h3 button:hover{text-decoration:underline}.home h3 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .home p{margin:0;font-size:14px;color:var(--muted);grid-column:2/4}.home p.why{color:var(--ink)}
+.home p.price{color:var(--ink);font-size:15px}.home p.price b{font-size:17px}.home p.price span{color:var(--muted);font-size:14px;white-space:nowrap}
 .home p.links{display:flex;flex-wrap:wrap;gap:0 16px}.home a,details a{color:var(--accent-deep)}.home a{display:inline-block;padding:6px 0}
 .facts{grid-column:2/4;display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 4px}.facts span{font-size:13px;padding:3px 9px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
 .save{width:44px;height:44px;margin:-10px -8px -14px 0;border:0;background:none;color:var(--muted)}
@@ -115,7 +116,7 @@ details{padding:6px 16px 24px;font-size:14px;color:var(--muted)}summary{cursor:p
 <main>
   <section id="side" aria-label="Results">
     <div class="bar"><div aria-live="polite"><h2 id="count">Loading the map</h2><p id="say"></p></div>
-      <select id="sort" aria-label="Sort homes by"><option value="c">Highest chance</option><option value="v">Highest value</option><option value="w">Lowest value</option><option value="y">Longest owned</option></select></div>
+      <select id="sort" aria-label="Sort homes by"><option value="c">Highest chance</option><option value="v">Highest price</option><option value="w">Lowest price</option><option value="y">Longest owned</option></select></div>
     <div id="on" hidden></div>
     <ul id="list"></ul><button class="plain wide" id="next" hidden>Show more homes</button>
     <details><summary>About these figures</summary>
@@ -123,7 +124,7 @@ details{padding:6px 16px 24px;font-size:14px;color:var(--muted)}summary{cursor:p
       <p><b>Position.</b> <span id="exact"></span> A home is put on its own house only where the Land Registry, a planning record or an energy certificate tells us which it is. Tested on 138,556 homes with a known answer, those matches are right about nine times in ten. The rest sit at the middle of their postcode and fan out around it when you zoom in.</p>
       <p><b>Views, gardens and light</b> are the home's own when we know which house it is. Otherwise they are what most homes in its postcode have.</p>
       <p><b>Not a check of what is listed.</b> The model aims at homes yet to be listed, but we hold no listings, so check a home before acting on it.</p>
-      <p><b>Estimated value</b> is the last price paid, moved with local prices since. It takes no account of extensions or condition.</p>
+      <p><b>Predicted sale price</b> is what our model expects the home would fetch at today's prices. <span id="priced"></span> It starts from what the home last sold for and learns from what has sold nearby since. It cannot see inside, so it misses most new kitchens, extensions and disrepair. The likely range is set so that eight sales in ten fall inside it. It is not a formal valuation.</p>
       <p><b>What is covered:</b> homes in England and Wales with a sale on record since 1995. Homes named in a deceased-estate notice<span id="noticed"></span> are left out.</p>
       <p><b>Plot boundaries</b> cover Bath and North East Somerset, Bristol, Somerset, South Gloucestershire and Wiltshire so far. They are registered freehold titles: indicative, not legal boundaries.</p>
       <p><b>Addresses</b> come from HM Land Registry's Price Paid Data: each is where the home's latest sale was recorded.</p>
@@ -160,11 +161,11 @@ const FLAGS = [["long","Long views"],["water","Water in view"],["hills","Hills o
 const KM = [["prim","Good primary school",[.5,1,2]],["sec","Good secondary school",[1,2,3,5]],["rail","Railway station",[1,2,5]],["park","Park",[.3,.5,1]],["pub","Pub",[.5,1,2]],["gp","GP surgery",[.5,1,2]],["blue","River, lake or sea",[.5,1,2,5]]];
 const dist = k => k < 1 ? k*1000+" m" : k+" km";
 const GROUPS = [
-  ["Price and type","",[["min","Lowest value",PRICE.map(p => [p, p ? gbp(p)+" and up" : "No minimum"])],["max","Highest value",[[0,"No maximum"],...PRICE.slice(1).map(p => [p,"Under "+gbp(p)])]]]],
+  ["Price and type","The price is what we predict the home would sell for.",[["min","Lowest price",PRICE.map(p => [p, p ? gbp(p)+" and up" : "No minimum"])],["max","Highest price",[[0,"No maximum"],...PRICE.slice(1).map(p => [p,"Under "+gbp(p)])]]]],
   ["Why they might sell","The factors that carry most weight in our model.",[
     ["turn","How often homes here sell",[[0,"Any"],[1,"More than most"],[2,"The fastest fifth"]],{1:"Busy area",2:"Fastest-selling area"}],
     ["owned","Years owned",[["","Any"],["3-8","3 to 7, when moves peak"],["0-3","Under 3"],["8-15","8 to 14"],["15-25","15 to 24"],["25-99","25 or more"],["15-99","15 or more"]],{"3-8":"Owned 3 to 7 years","0-3":"Owned under 3 years","8-15":"Owned 8 to 14 years","15-25":"Owned 15 to 24 years","25-99":"Owned 25 years or more","15-99":"Owned 15 years or more"}],
-    ["gain","Value against price paid",[["","Any"],["0-1.25","Less than 25% up"],["1.25-2","25% to double"],["2-999","More than double"]],{"0-1.25":"Up less than 25%","1.25-2":"Up 25% to double","2-999":"More than doubled"}],
+    ["gain","Predicted price against price paid",[["","Any"],["0-1.25","Less than 25% up"],["1.25-2","25% to double"],["2-999","More than double"]],{"0-1.25":"Up less than 25%","1.25-2":"Up 25% to double","2-999":"More than doubled"}],
     ["cert","Energy certificate since buying",[[0,"Any"],[1,"Yes, or probably"],[2,"Yes, on this home"]],{1:"Likely new energy certificate",2:"New energy certificate"}]]],
   ["Views, garden and light","The home's own where we know the house, otherwise what most homes in its postcode have.","flags"],
   ["Area","",[
@@ -212,7 +213,7 @@ $("sort").onchange = e => { S.sort = e.target.value; keep("homes-view", S); show
 $("clear").onclick = () => { Object.assign(S, structuredClone(BLANK)); changed(); };
 const panel = on => { $("panel").hidden = !on; $("open").setAttribute("aria-expanded", on); (on ? $("shut") : $("open")).focus({preventScroll:true}); };
 $("open").onclick = () => panel($("panel").hidden); $("shut").onclick = $("done").onclick = () => panel(false); $("panel").onkeydown = e => { if (e.key === "Escape") panel(false); };
-$("saved").onclick = () => { onlySaved = !onlySaved; $("saved").setAttribute("aria-pressed", onlySaved); shown = PAGE; const h = Object.values(SAVED); if (onlySaved && h.length) map.fitBounds(h.map(x => [x.lat, x.lon]), {maxZoom:16, padding:[40,40]}); redraw(); };
+$("saved").onclick = () => { onlySaved = !onlySaved; $("saved").setAttribute("aria-pressed", onlySaved); shown = PAGE; const h = Object.values(SAVED); if (onlySaved && h.length) map.fitBounds(h.map(x => [x.lat, x.lon]), {maxZoom:16, padding:[40,40]}); redraw(); if (onlySaved) refreshSaved().then(() => { if (onlySaved) redraw(); }); };
 const savedCount = () => $("saved").textContent = `Saved (${Object.keys(SAVED).length})`;
 
 /* ---------- the ground ----------
@@ -249,17 +250,23 @@ let later = 0; const soon = () => { cancelAnimationFrame(later); later = request
 
 /* ---------- homes ---------- */
 let D = [], SAMPLE = null; const A = new Map();
-const decodeHomes = rows => { let n = 0, m = 0; for (const r of rows) { n += r[4].length/6; m += r[5].length/4; } const N = rows.length;
-  const P = {pc:rows.map(r => r[0]), ad:rows.map(r => r[6]), lat:Float32Array.from(rows,r => r[1]), lon:Float32Array.from(rows,r => r[2]), f:new Uint16Array(N*12), at:new Uint32Array(N+1), c:new Uint16Array(n), t:new Uint8Array(n), v:new Uint16Array(n), y:new Uint16Array(n), k:new Uint32Array(n), z:new Uint8Array(n), o:new Int32Array(n).fill(-1), la:new Float64Array(m), lo:new Float64Array(m), of:new Uint16Array(m)};
+const decodeHomes = rows => { let n = 0, m = 0; for (const r of rows) { n += r[4].length/8; m += r[5].length/4; } const N = rows.length;
+  const P = {pc:rows.map(r => r[0]), ad:rows.map(r => r[6]), lat:Float32Array.from(rows,r => r[1]), lon:Float32Array.from(rows,r => r[2]), f:new Uint16Array(N*12), at:new Uint32Array(N+1), c:new Uint16Array(n), t:new Uint8Array(n), v:new Uint16Array(n), y:new Uint16Array(n), k:new Uint32Array(n), z:new Uint8Array(n), lo_:new Uint8Array(n), hi_:new Uint8Array(n), o:new Int32Array(n).fill(-1), la:new Float64Array(m), lo:new Float64Array(m), of:new Uint16Array(m)};
   let i = 0, q = 0; rows.forEach((r,j) => { P.at[j] = i; P.f.set(r[3],j*12); const own = r[5]; for (let e=0;e<own.length;e+=4,q++) { P.o[i+own[e]] = q; P.la[q] = r[1]+own[e+1]/1e5; P.lo[q] = r[2]+own[e+2]/1e5; P.of[q] = own[e+3]; }
-    const h = r[4]; for (let e=0;e<h.length;e+=6,i++) { P.c[i]=h[e]; P.t[i]=h[e+1]; P.v[i]=h[e+2]; P.y[i]=h[e+3]; P.k[i]=h[e+4]; P.z[i]=h[e+5]; } }); P.at[N] = i; return P; };
+    const h = r[4]; for (let e=0;e<h.length;e+=8,i++) { P.c[i]=h[e]; P.t[i]=h[e+1]; P.v[i]=h[e+2]; P.y[i]=h[e+3]; P.k[i]=h[e+4]; P.z[i]=h[e+5]; P.lo_[i]=h[e+6]; P.hi_[i]=h[e+7]; } }); P.at[N] = i; return P; };
 /* a home's address: the lines used in its postcode, then what tells each home apart, "1|" first where it is not on the first line */
 const address = (P,j,n) => { const [L,H] = P.ad[j], h = (Array.isArray(P.ad[j][2]) ? P.ad[j][2] : P.ad[j][2] = H.split("~"))[n] || "", m = /^(\d+)\|/.exec(h), own = m ? h.slice(m[0].length) : h; return own ? [own, L[m ? +m[1] : 0]] : null; };
 const joined = ([n,l],flat) => { n = n.replace(/^(\d+[A-Za-z]?), (?=\D)/,"$1 "); if (flat) n = n.replace(/^(\d+[A-Za-z]?), (?=\d)/,"Flat $1, "); return told([n,l]); };
 const told = a => a[1] ? a[0]+(/^\d+[A-Za-z]?( - \d+[A-Za-z]?)?$/.test(a[0].split(", ").pop()) ? " " : ", ")+a[1] : a[0];
-const home = (P,j,i) => { const o = P.o[i], own = o >= 0, a = address(P,j,i-P.at[j]); return {ad:a && joined(a,P.t[i]===3), no:a && a[0], pc:P.pc[j], lat:own ? P.la[o] : P.lat[j], lon:own ? P.lo[o] : P.lon[j], own, flags:own ? P.of[o] : P.f[j*12], place:Array.from(P.f.subarray(j*12,j*12+12)), c:P.c[i], t:P.t[i], v:P.v[i], y:P.y[i], k:P.k[i], z:P.z[i]}; };
-const key = h => [h.pc,h.t,h.y,h.k,h.v].join("|");
-const area = code => { const a = A.get(code); if (!a) return Promise.resolve(null); return a.loading ||= getz("h/"+code).then(r => a.P = decodeHomes(r)).catch(() => { a.loading = null; a.failed = true; return null; }); };
+const home = (P,j,i) => { const o = P.o[i], own = o >= 0, a = address(P,j,i-P.at[j]); return {ad:a && joined(a,P.t[i]===3), no:a && a[0], pc:P.pc[j], lat:own ? P.la[o] : P.lat[j], lon:own ? P.lo[o] : P.lon[j], own, flags:own ? P.of[o] : P.f[j*12], place:Array.from(P.f.subarray(j*12,j*12+12)), c:P.c[i], t:P.t[i], v:P.v[i], y:P.y[i], k:P.k[i], z:P.z[i], r:[P.lo_[i],P.hi_[i]]}; };
+/* the likely range, to the nearest 5k, or 10k from a million */
+const range = h => { if (!h.r) return ""; const [a,b] = [h.v*(1-h.r[0]/100),h.v*(1+h.r[1]/100)].map(x => { const q = x >= 1000 ? 10 : 5; return Math.max(q,Math.round(x/q)*q); }); return a < b ? `${gbp(a)} to ${gbp(b)}` : ""; };
+const key = h => [h.pc,h.t,h.y,h.k,h.ad||""].join("|");
+/* a saved home keeps its place when its figures change: found again by its latest sale, it takes the new ones */
+const resave = P => { let changed = false; for (const [k,o] of Object.entries(SAVED)) { const j = P.pc.indexOf(o.pc); if (j < 0) continue; for (let i=P.at[j];i<P.at[j+1];i++) { if (P.t[i] !== o.t || P.y[i] !== o.y || P.k[i] !== o.k) continue; const h = home(P,j,i); if (o.ad && h.ad !== o.ad) continue; if (key(h) !== k || h.v !== o.v || h.c !== o.c || !o.r) { delete SAVED[k]; SAVED[key(h)] = h; changed = true; } break; } } if (changed) { keep("homes-saved",SAVED); savedCount(); } };
+for (const [k,h] of Object.entries(SAVED)) if (key(h) !== k) { delete SAVED[k]; SAVED[key(h)] = h; }                     /* kept under an older kind of key */
+const refreshSaved = () => Promise.all([...new Set(Object.values(SAVED).map(h => h.pc.replace(/\d.*/,"")))].map(area));
+const area = code => { const a = A.get(code); if (!a) return Promise.resolve(null); return a.loading ||= getz("h/"+code).then(r => { a.P = decodeHomes(r); resave(a.P); return a.P; }).catch(() => { a.loading = null; a.failed = true; return null; }); };
 const sample = () => SAMPLE ||= getz("sample").then(r => { const s = new Int32Array(r.length*23); r.forEach((x,i) => s.set(x,i*23)); SAMPLE.rows = s; }).catch(() => { SAMPLE = null; });
 const view = () => { const b = map.getBounds(); return [b.getSouth(),b.getWest(),b.getNorth(),b.getEast()]; };
 const inside = (v,la,lo) => la>=v[0] && la<=v[2] && lo>=v[1] && lo<=v[3];
@@ -350,8 +357,8 @@ const why = h => { const o = META.year-h.y, r = h.v/h.k, w = [], tn = h.place ? 
   if (o >= 3 && o < 8) w.push(`owned ${o} years, when moves peak`); if (r < 1.25 && r >= .98) w.push("worth little more than they paid"); const s = w.slice(0,3).join("; "); return s ? s[0].toUpperCase()+s.slice(1)+"." : ""; };
 const facts = h => { const p = h.place, out = FLAGS.filter((f,i) => h.flags >> i & 1).map(f => f[1]); const km = (i,n) => { const d = p[4+i]/10; if (d < 90) out.push(`${n} ${d < 1 ? Math.max(100,d*1000)+" m" : d+" km"}`); }; km(0,"Good primary"); km(2,"Station"); km(4,"Pub"); km(3,"Park"); if (p[3]) out.push(["Lowest-crime quarter","Lower crime than most","Higher crime than most","Highest-crime quarter"][p[3]-1]); return out; };
 const card = h => { const k = key(h), pc = encodeURIComponent(h.pc), s = shade(h.c), on = picked && key(picked) === k, plot = h.own ? plotOf(h) : null, y = META.year-h.y, w = why(h), at = h.lat.toFixed(6)+","+h.lon.toFixed(6), tone = dark() ? (s >= 3 ? "#20140F" : "#FDFCF8") : (s >= 2 ? "#FFFFFF" : "#20282E");
-  return `<li class="home" data-k="${esc(k)}" ${on ? 'aria-current="true"' : ""}><div class="pct" style="--k:var(--c${s});--t:${tone}"><span>${(h.c/10).toFixed(1)}%<small>${(h.c/META.mean/1000).toFixed(1)}× avg</small></span></div><h3><button data-go>${h.ad ? esc(h.ad) : `${NAMES[h.t]}, about ${gbp(h.v)}`}</button></h3>
-    <button class="save" data-save aria-pressed="${!!SAVED[k]}" aria-label="Save this home"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button><p>${h.ad ? `${esc(h.pc)} · ${NAMES[h.t].toLowerCase()}, about ${gbp(h.v)}</p><p>B` : `${esc(h.pc)} · b`}ought ${h.y} for ${gbp(h.k)}${y > 0 ? `, ${y} year${y === 1 ? "" : "s"} ago` : ""}${plot && plot.m2 < 200000 ? " · "+acres(plot.m2) : ""}</p>${w ? `<p class="why">${esc(w)}</p>` : ""}
+  return `<li class="home" data-k="${esc(k)}" ${on ? 'aria-current="true"' : ""}><div class="pct" style="--k:var(--c${s});--t:${tone}"><span>${(h.c/10).toFixed(1)}%<small>${(h.c/META.mean/1000).toFixed(1)}× avg</small></span></div><h3><button data-go>${esc(h.ad || NAMES[h.t])}</button></h3>
+    <button class="save" data-save aria-pressed="${!!SAVED[k]}" aria-label="Save this home"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button><p class="price">Predicted sale price <b>${gbp(h.v)}</b>${range(h) ? ` <span>likely ${range(h)}</span>` : ""}</p><p>${esc(h.pc)}${h.ad ? ` · ${NAMES[h.t].toLowerCase()}` : ""} · bought ${h.y} for ${gbp(h.k)}${y > 0 ? `, ${y} year${y === 1 ? "" : "s"} ago` : ""}${plot && plot.m2 < 200000 ? " · "+acres(plot.m2) : ""}</p>${w ? `<p class="why">${esc(w)}</p>` : ""}
     ${on && h.place ? `<div class="facts">${facts(h).map(f => `<span>${esc(f)}</span>`).join("")}</div><p>${h.own ? "We are about 90% sure the pin is on the right house. Views, garden and light are its own." : "The address is right, but the pin is at the middle of the postcode. Google Maps shows the house. Views, garden and light are what most homes there have."}</p>` : ""}
     <p class="links"><a href="https://www.google.com/maps/search/?api=1&query=${h.ad ? encodeURIComponent(h.ad+", "+h.pc) : h.own ? at : pc}">Google Maps</a>${h.own ? `<a href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${at}">Street View</a>` : ""}<a href="https://landregistry.data.gov.uk/app/ppd/search?postcode=${pc.replace("%20","+")}">Sold prices</a></p></li>`; };
 const list = () => { const homes = V.mode !== "areas", miss = V.mode === "homes" ? wanted(view()).filter(([,a]) => !a.P && !a.failed).length : 0; $("sort").hidden = !homes;
@@ -377,7 +384,7 @@ const fill = () => { const B = $("busy"); if (onlySaved) { B.hidden = true; retu
   const need = wanted(view()).filter(([,a]) => !a.P && !a.failed), tell = () => { const left = need.filter(([,a]) => !a.P && !a.failed).length; B.hidden = !left; B.textContent = `Loading homes: ${need.length-left} of ${need.length} areas`; }; if (!need.length) { B.hidden = true; return; } tell(); for (const [c] of need) area(c).then(() => { tell(); redraw(); where(); }); };
 map.on("moveend",() => { const c = map.getCenter(); S.view = [c.lat,c.lng,map.getZoom()]; keep("homes-view",S); shown = PAGE; redraw(); where(); fill(); }); map.on("movestart",() => { $("tip").hidden = true; });
 const near = p => { let best = null, bd = 1e9; for (const h of hits) { const d = Math.hypot(h.x-p.x,h.y-p.y); if (d < Math.max(h.r+3,11) && d-h.r < bd) { bd = d-h.r; best = h; } } return best; };
-map.on("mousemove",e => { const h = near(e.containerPoint), t = $("tip"); map.getContainer().style.cursor = h ? "pointer" : ""; if (!h) { t.hidden = true; return; } const q = h.p.h; t.textContent = q ? `${q.ad ? q.ad+", "+q.pc+". " : ""}${(q.c/10).toFixed(1)}% chance. ${NAMES[q.t]}, about ${gbp(q.v)}${q.ad ? "" : ", "+q.pc}${q.own ? "" : ". The pin is at the middle of its postcode"}` : `${V.about ? "About " : ""}${fmt(h.p.n)} homes. Click to zoom in`; t.hidden = false; const s = map.getSize(); t.style.left = Math.max(6,Math.min(s.x-t.offsetWidth-6,h.x-t.offsetWidth/2))+"px"; t.style.top = (h.y-h.r-t.offsetHeight-8 < 4 ? h.y+h.r+8 : h.y-h.r-t.offsetHeight-8)+"px"; });
+map.on("mousemove",e => { const h = near(e.containerPoint), t = $("tip"); map.getContainer().style.cursor = h ? "pointer" : ""; if (!h) { t.hidden = true; return; } const q = h.p.h; t.textContent = q ? `${q.ad ? q.ad+", "+q.pc+". " : ""}${(q.c/10).toFixed(1)}% chance. ${NAMES[q.t]}, predicted ${gbp(q.v)}${q.ad ? "" : ", "+q.pc}${q.own ? "" : ". The pin is at the middle of its postcode"}` : `${V.about ? "About " : ""}${fmt(h.p.n)} homes. Click to zoom in`; t.hidden = false; const s = map.getSize(); t.style.left = Math.max(6,Math.min(s.x-t.offsetWidth-6,h.x-t.offsetWidth/2))+"px"; t.style.top = (h.y-h.r-t.offsetHeight-8 < 4 ? h.y+h.r+8 : h.y-h.r-t.offsetHeight-8)+"px"; });
 map.on("mouseout",() => { $("tip").hidden = true; });
 map.on("click",e => { const h = near(e.containerPoint); note = ""; if (!h) { if (picked) { picked = null; redraw(); } return; } if (h.p.h) pick(h.p.h,false); else { const z = map.getZoom(), k = 2**z; map.setView(map.unproject([h.p.X*k,h.p.Y*k],z),Math.min(18,z+2)); } });
 new ResizeObserver(() => map.invalidateSize()).observe($("mapwrap")); $("plots").onchange = e => { PLOTS.on = e.target.checked; plotsLayer.draw(); };
@@ -404,7 +411,7 @@ get("base/gb.json").then(F => { G.Q = F.Q || G.Q; for (const [x,y,w,s,e,n] of F.
 get("streets.json").then(F => { for (const [id,s,w,n,e] of F.tiles) G.st.set(id,{b:[mx(w),my(n),mx(e),my(s)]}); G.shields = F.shields.map(([n,c,la,lo]) => [n,c,mx(lo),my(la)]); for (const t of G.tiles.values()) if (t.c.z >= STREETS_FROM) drawTile(t.cv,t.c); soon(); }).catch(() => {});
 get("plots.json").then(F => { for (const [id,...b] of F.tiles) PLOTS.tiles.set(id,{b}); plotsLayer.draw(); }).catch(() => {});
 Promise.all([getz("districts"),get("homes.json")]).then(([d,m]) => { META = m; D = d.map(([id,name,lat,lon,f]) => { for (let i=2;i<f.length;i+=2) f[i] += f[i-2]; return {id,name,lat,lon,X:mx(lon),Y:my(lat),cells:Int32Array.from(f)}; }); for (const [c,s,w,n,e,num] of m.areas) A.set(c,{b:[s,w,n,e],n:num});
-  steps(m.by_chance); $("chance-note").textContent = `Chance of selling, at least (average home: ${(m.mean*100).toFixed(1)}%)`; $("scored").textContent = ` (${new Date(m.scored_on+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})})`; $("noticed").textContent = m.notices_to ? ` published to ${new Date(m.notices_to+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}` : ""; $("exact").textContent = `${fmt(m.exact)} of the ${fmt(m.homes)} homes here are on their own house.`; Q = compile(); show(); redraw(); where(); fill(); })
+  steps(m.by_chance); $("chance-note").textContent = `Chance of selling, at least (average home: ${(m.mean*100).toFixed(1)}%)`; $("scored").textContent = ` (${new Date(m.scored_on+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})})`; $("noticed").textContent = m.notices_to ? ` published to ${new Date(m.notices_to+"T12:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}` : ""; if (m.price) $("priced").textContent = `Tested on ${fmt(m.price.homes)} homes that went on to sell, it came within 10% of the real price for ${Math.round(m.price.within_10*100)}% of them and within 20% for ${Math.round(m.price.within_20*100)}%.`; $("exact").textContent = `${fmt(m.exact)} of the ${fmt(m.homes)} homes here are on their own house.`; Q = compile(); show(); redraw(); where(); fill(); })
   .catch(() => { $("count").textContent = "The homes did not load"; $("say").textContent = "Reload the page to try again"; });
 }
 </script>

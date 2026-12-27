@@ -353,6 +353,18 @@ python src/live_check.py                        # the checks behind it, on the u
 python src/notice_timing.py live 2025 2025      # how soon recent notices are followed by a sale
 ```
 
+Every home carries a predicted sale price with a likely range (`price_model.py`). It moves the last price paid with a
+repeat-sales index, then learns the correction from what homes went on to sell for. `outputs/lab/PRICE.md` has the test
+against real later sales. The refresh applies the model each week; refit it about once a year:
+
+```bash
+python research/src/price_model.py floors     # floor areas and build ages from the certificates
+python research/src/price_model.py owners     # which certificate is which home's
+python research/src/price_model.py test       # fits on earlier years, tests on later sales; then: report
+python research/src/price_model.py fit        # the model that is used
+python research/src/price_model.py price      # prices every owned home, after home_uprn.py
+```
+
 `outputs/site5_live` is an exact copy of what is published: `web/pack.py` compresses the site's files and the homes map's
 into it, because one version of the page may hold 256 MB and 512 files. The homes map shows each home's address
 (`home_address.py`, from the Price Paid files) and plot boundaries for the councils held in `data/inspire`. To add a council:

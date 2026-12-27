@@ -7,8 +7,9 @@ house-by-house and neighbourhood tables, and writes to a folder git ignores:
                       place: view and light flags (most homes there), clean-air step, open-space step, crime quarter,
                              then km x10 to a good primary, good secondary, station, park, pub, GP and water,
                              then the share of the sector's homes sold in the past five years (%)
-                      home (6 each, likeliest first): chance x1000, type, value GBP k, year bought, price GBP k,
-                             energy certificate since bought (0 no, 1 on this home, 2 one here that is probably its own)
+                      home (8 each, likeliest first): chance x1000, type, predicted price GBP k (price_model.py), year bought, price paid GBP k,
+                             energy certificate since bought (0 no, 1 on this home, 2 one here that is probably its own),
+                             the likely range: per cent below and per cent above the predicted price
                       own (4 each): which home, lat and lon from the postcode's (1e-5 degree), its own flags
                       lines, homes: the streets and towns used there, then each home's number or name in the order above, joined by
                              "~", with "1|" first where it is not on the first line (home_address.py)
@@ -108,6 +109,8 @@ def main(out):
     s = pd.read_parquet(CACHE / "scored_all.parquet", columns=["ptype", "tenure", "price", "p_sale", "notice", "est_value", "postcode", "unseen"])
     own = pd.read_parquet(CACHE / "home_uprn.parquet"); assert len(own) == len(s), "run home_uprn.py again: the scores have changed"
     s["uprn"], s["how"], s["z"], s["key"] = own.uprn.to_numpy(), own.how.to_numpy(), own.cert24.to_numpy(), own.key.to_numpy(); del own
+    pr = pd.read_parquet(CACHE / "price.parquet"); assert len(pr) == len(s) and (pr.key.to_numpy() == s.key.to_numpy()).all(), "run price_model.py price again: the scores have changed"
+    s["est_value"], s["lo_"], s["hi_"] = pr.price.to_numpy(), pr.below.to_numpy(), pr.above.to_numpy(); del pr
     s.loc[(s.how == 2) & (s.ptype == "F"), "uprn"] = -1                # matched flats are right less often: left at the postcode
     s = s[~s.notice & ~s.unseen]
     cut, mean, n_all, known = float(np.quantile(s.p_sale, .75)), float(s.p_sale.mean()), len(s), float((s.uprn >= 0).mean())
@@ -175,7 +178,7 @@ def main(out):
     s["no"], s["line"] = home_address.find(s.key.to_numpy()); print(f"with an address {(s.no != '').mean():.2%}")
     gone = s.own < 0; s.loc[gone, ["la", "lo"]] = np.nan
     for a, x in s.groupby("area"):
-        rows = []; pcs = x.postcode.to_numpy(); st = np.flatnonzero(np.r_[True, pcs[1:] != pcs[:-1]]); vals = x[["c", "t", "v", "y", "k", "z"]].to_numpy(int)
+        rows = []; pcs = x.postcode.to_numpy(); st = np.flatnonzero(np.r_[True, pcs[1:] != pcs[:-1]]); vals = x[["c", "t", "v", "y", "k", "z", "lo_", "hi_"]].to_numpy(int)
         g = G.loc[pcs[st]]; pv = g[place].to_numpy(int); most, turn, la, lo, ow = (x[c].to_numpy() for c in ("most", "turn", "la", "lo", "own")); gl, go = g.lat.to_numpy(), g.lon.to_numpy(); num, line = x.no.to_numpy(), x.line.to_numpy()
         for i, b in enumerate(np.r_[st[1:], len(x)]):
             q = st[i]; e = np.flatnonzero(ow[q:b] >= 0); A, O = round(float(gl[i]), 5), round(float(go[i]), 5)
@@ -206,7 +209,7 @@ def main(out):
     cols = ["d", "a", "o", "w", "most", *place, "turn", "c", "t", "v", "y", "k", "z", "own"]
     dump(out / "sample.json", k[cols].astype(int).to_numpy().tolist())
     meta = {"homes": len(s), "scored": n_all, "cut": round(cut, 4), "mean": round(mean, 4), "year": now, "scored_on": live["scored_on"], "sales_to": live["sales_to"], "notices_to": live["notices_to"],
-            "exact": int((s.own >= 0).sum()), "fast": fast, "by_chance": np.bincount(np.searchsorted(CHANCE, s.c, "right") - 1, minlength=len(CHANCE)).tolist(), "areas": boxes}
+            "exact": int((s.own >= 0).sum()), "price": json.load(open("research/outputs/lab/price.json"))["page"], "fast": fast, "by_chance": np.bincount(np.searchsorted(CHANCE, s.c, "right") - 1, minlength=len(CHANCE)).tolist(), "areas": boxes}
     json.dump(meta, open(out / "homes.json", "w"), separators=(",", ":"))
     print({k: v for k, v in meta.items() if k != "areas"}); print(f"property known: {known:.1%} of all homes, {(s.uprn >= 0).mean():.1%} of these; on their own house {(s.own >= 0).mean():.1%}; by type",
           s.assign(e=s.own >= 0).groupby("t").e.mean().round(3).tolist(), "| certificates", np.bincount(s.z, minlength=3).tolist(), "| sample", len(k))

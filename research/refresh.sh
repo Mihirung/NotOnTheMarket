@@ -17,10 +17,13 @@
 #    (the default: homes likely to sell and not yet on the market, with certificates) or "year" (a sale in the
 #    next twelve months).
 #
-# 5. The homes map: every home in the top quarter, with its address and its filters (home_uprn.py, home_address.py,
+# 5. What each home would sell for at the latest month's prices, with a likely range (home_uprn.py, price_model.py). The
+#    model itself is refitted by hand, about once a year (price_model.py test, then fit).
+#
+# 6. The homes map: every home in the top quarter, with its address, predicted price and filters (home_address.py,
 #    export_homes.py).
 #
-# 6. The page (web/build.py) and the folder to publish, research/outputs/site5_live, compressed (web/pack.py).
+# 7. The page (web/build.py) and the folder to publish, research/outputs/site5_live, compressed (web/pack.py).
 #
 # Run it weekly: the notices change every day, and read once a year they add less than half of what they add
 # read as they appear (outputs/signals/NOTICE_MONTHLY.md); the sales change monthly. Publishing
@@ -63,15 +66,20 @@ else
 fi
 step "score every owned home"
 run python research/src/export_site_v5.py live $LAB/model_deploy$TAG.txt $LAB/lab_deploy$TAG.json $CACHE $LAB/lab_second_notice$TAG.json
+# which property each home is, and what each would sell for: the site and the map both show the predicted price
+step "prices"
+python research/src/official_uprn.py >> "$LOG" 2>&1 || echo "OFFICIAL PROPERTY NUMBERS NOT READ: those on disk are used" | tee -a "$LOG"
+run python research/src/home_uprn.py
+run python research/src/price_model.py floors
+run python research/src/price_model.py owners
+run python research/src/price_model.py price
 step "export the site"
 run python research/src/export_site_v5.py export $CACHE research/data/geo_postcode.parquet \
     research/outputs/national research/outputs/lab research/outputs/site5
 run python research/src/export_travel.py research/outputs/site5
-# the homes map (web/homes.html): which property each home is and its address, then its data. The streets (export_streets.py)
+# the homes map (web/homes.html): each home's address, then its data. The streets (export_streets.py)
 # and plot boundaries (export_plots.py) change rarely and are made by hand, into the same folder.
 step "homes map"
-python research/src/official_uprn.py >> "$LOG" 2>&1 || echo "OFFICIAL PROPERTY NUMBERS NOT READ: those on disk are used" | tee -a "$LOG"
-run python research/src/home_uprn.py
 python research/src/home_address.py >> "$LOG" 2>&1 || echo "ADDRESSES NOT READ: those on disk are used" | tee -a "$LOG"
 run python research/src/export_homes.py research/outputs/homes_map
 step "pack the site"
