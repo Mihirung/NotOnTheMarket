@@ -419,7 +419,9 @@ completes a sale by June was almost certainly for sale already, so "sells
 in the calendar year" rewards a signal for spotting listings. Energy
 certificates show it: 1.74 to 2.06 times random on the calendar year, and
 no gain (1.691 to 1.690) on later sellers that were not yet listed
-(`outputs/signals/EPC.md`, `LATE_EPC.md`, `STACK_LATE.md`). A new signal
+(`outputs/signals/EPC.md`, `LATE_EPC.md`, `STACK_LATE.md`). Tying certificates
+to homes with the homes map's more accurate match was tested and makes no
+measurable difference to the ranking (`MATCH_LATE.md`). A new signal
 should be read on the second measure before anything is deployed.
 
 **Adding a signal.** Write a table with one row per postcode, add an entry

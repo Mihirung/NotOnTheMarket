@@ -60,7 +60,9 @@ def main():
         for name, res in pool.imap(band, LE.TENURE):
             R["bands"][name] = res; print(name, json.dumps(res), flush=True)
     json.dump(R, open(OUT / "MATCH_LATE.json", "w"), indent=1); M = json.load(open(LAB / "match_asof.json")); f = lambda v: f"{v[0]:+.3f} ({v[1]:+.3f} to {v[2]:+.3f})"      # noqa: E731
-    md = ["# Tying certificates to homes: the learned match against the only-candidate rule", "", "Later sellers found in the best tenth of each postcode district, times random, test years 2017 and 2018. A small second step on the deployed", "model, fitted on one year and scored on the other. Ranges are 95% and include the second step's own randomness.", "",
+    won = [n for n in ("sure", "likely") if R["bands"]["all"]["later"][f"{n}-old"][1] > 0]
+    verdict = f"refit the full model with the learned match ({', '.join(won)}): it finds more later sellers and the range is clear of zero" if won else "keep the deployed rule: over all owners neither version of the learned match finds measurably more later sellers"
+    md = ["# Tying certificates to homes: the learned match against the only-candidate rule", "", f"**Verdict:** {verdict}", "", "Later sellers found in the best tenth of each postcode district, times random, test years 2017 and 2018. A small second step on the deployed", "model, fitted on one year and scored on the other. Ranges are 95% and include the second step's own randomness.", "",
           "| Match | Right, against the Land Registry's own numbers | Test homes whose property is known |", "|---|---|---|"]
     md += [f"| {lab} | {100 * M[n]['right']:.0f}% | {100 * known[n]:.1f}% |" for n, lab in (("old", "Only-candidate rule (deployed)"), ("sure", "Learned, sure"), ("likely", "Learned, more likely right than not"))]
     for name, title in (("later", "Completes July to June"), ("far", "Completes October to June")):
