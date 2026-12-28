@@ -17,10 +17,17 @@ death or of the order, and the address and postcode. Names, dates of birth
 and occupations are never stored. The files stay in research/data, outside
 the repository, like every other address-level file.
 
-The Gazette's robots.txt asks for 10 seconds between requests; this script
-waits 11, runs one request at a time, honours Retry-After and resumes where
-it stopped. Only the search pages and the notice pages are read (the
-linked-data views that robots.txt excludes are not).
+The Gazette's rules for automated reading (https://www.thegazette.co.uk/fair-use-policy
+and its robots.txt, read on 28 December 2026) are kept here, in get():
+  - only between 9pm and 7am UK time; outside those hours nothing is sent
+  - 10 seconds between requests: this waits 11 and makes one request at a time
+  - a client name with a version and a way to reach us, a company address or
+    website and never a person's: from GAZETTE_CONTACT, or the first line of
+    research/data/gazette/contact.txt. Without one nothing is sent
+  - a refusal (403) ends the run at once and is never worked round; what was
+    not read is read on a later night. Retry-After is honoured
+Only the search pages and the notice pages are read (the linked-data views
+that robots.txt excludes are not).
 
     python gazette_fetch.py <out_dir> <kind> days <n_days> <year> [<year> ...]   sample whole publication days
     python gazette_fetch.py <out_dir> <kind> range <from> <to>                    every notice between two dates
@@ -33,6 +40,7 @@ Writes <out_dir>/notices.jsonl (one notice per line) and state.json.
 import datetime as dt
 import html
 import json
+import os
 import random
 import re
 import sys
@@ -40,10 +48,13 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 SITE = "https://www.thegazette.co.uk"
 GAP_S = 11
-UA = "research-client/1.0"
+CLIENT = "research-client/1.1"
+CONTACT = Path(__file__).resolve().parents[1] / "data" / "gazette" / "contact.txt"
+OPEN_H, SHUT_H = 21, 7                               # UK hours in which automated reading is allowed
 DD = re.compile(r'<dd about="this:([A-Za-z-]*[Dd]eceased[A-Za-z-]*?)(?:-(\d+))?"([^>]*)property="([^"]+)"([^>]*)>(.*?)</dd>', re.S)
 KEEP = {"vcard:street-address": "a1", "vcard:extended-address": "a2", "vcard:locality": "town",
         "vcard:region": "county", "vcard:postal-code": "postcode", "vcard:adr": "address",
@@ -57,13 +68,29 @@ PETITION = re.compile(r'content="([^"]*)"[^>]*property="insolvency:typeOfPetitio
 _last = [0.0]
 
 
+def client():
+    """The client name with its contact, as the fair use policy asks."""
+    c = os.environ.get("GAZETTE_CONTACT") or (CONTACT.read_text().strip().split("\n")[0] if CONTACT.exists() else "")
+    if not re.fullmatch(r"[\w.+@:/-]{5,100}", c):
+        raise SystemExit("not read: no contact is set for the Gazette (GAZETTE_CONTACT or data/gazette/contact.txt)")
+    return f"{CLIENT} (+{c})"
+
+
+def allowed_now(now=None):
+    h = (now or dt.datetime.now(ZoneInfo("Europe/London"))).hour
+    return h >= OPEN_H or h < SHUT_H
+
+
 def get(url):
+    ua = client()
     for attempt in range(8):
         wait = _last[0] + GAP_S - time.time()
         if wait > 0:
             time.sleep(wait)
+        if not allowed_now():
+            raise SystemExit("not read: the Gazette allows automated reading only from 9pm to 7am UK time")
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/json"})
+            req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "text/html,application/json"})
             with urllib.request.urlopen(req, timeout=60) as r:
                 _last[0] = time.time()
                 return r.read().decode("utf-8", "replace")
@@ -71,8 +98,8 @@ def get(url):
             _last[0] = time.time()
             if e.code == 404:
                 return None
-            if e.code == 403 and attempt >= 2:       # the site's bot check refuses this machine: do not wait hours
-                raise SystemExit("refused (HTTP 403) three times: the site is blocking this machine; giving up")
+            if e.code == 403:                        # refused: stop, and leave the rest for a later night
+                raise SystemExit("refused (HTTP 403): stopped; the rest is left for a later run")
             ra = e.headers.get("Retry-After") if e.headers else None
             pause = int(ra) if ra and ra.isdigit() else 60 * 2 ** attempt
             print(f"{dt.datetime.now():%F %T} HTTP {e.code}; waiting {pause}s", flush=True)

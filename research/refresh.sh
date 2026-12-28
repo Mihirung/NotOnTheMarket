@@ -6,8 +6,9 @@
 # 1. Notices: every notice of the kinds the model reads, published since a week before the latest one held.
 #    The later-sales model reads deceased-estate notices only (bankruptcy orders failed its test), so only
 #    those are fetched: nothing is collected about living people that the site does not use.
-#    The Gazette's robots.txt asks for 10 seconds between requests; gazette_list.py waits 11, makes one request
-#    at a time and reads only the search listing. Skipped if another download of notices is running.
+#    They are normally read every night by ops/notices_night.sh, and this step then sends nothing; it reads them
+#    itself only if that has not happened in the past 12 hours. gazette_fetch.py keeps the Gazette's fair use policy
+#    (nights only, 9pm to 7am UK). Skipped if another download of notices is running.
 # 2. Sales: the Land Registry's yearly files for this year and last, if it has reissued them since they were read
 #    (it does so near the end of each month).
 # 3. Energy certificates: this year's file again, about once a month (epc_fetch.py refresh). Needs EPC_TOKEN_FILE,

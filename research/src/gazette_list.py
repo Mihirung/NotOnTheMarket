@@ -13,13 +13,14 @@ the name that opens a bankruptcy extract is cut off in memory, and an extract
 whose name cannot be cut off cleanly is dropped. The files stay in
 research/data, outside the repository, like every other address-level file.
 
-The Gazette's robots.txt asks for 10 seconds between requests; this script
-waits 11, runs one request at a time, honours Retry-After and resumes where it
-stopped. Only the search listing is read.
+The Gazette's fair use policy is kept by gazette_fetch.get(): nights only (9pm to
+7am UK), one request every 11 seconds, a named contact, and a refusal ends the
+run. Only the search listing is read.
 
     python gazette_list.py <out_dir> <kind> <year> [<year> ...]     every notice published in those years
     python gazette_list.py <out_dir> <kind> --since <yyyy-mm-dd>    every notice published from that day to today
-    python gazette_list.py <out_dir> <kind> --since auto            from a week before the latest notice held
+    python gazette_list.py <out_dir> <kind> --since auto            from a week before the day it is complete to; nothing
+                                                                    is sent if that was brought up to date in the past 12 hours
     python gazette_list.py <out_dir> <kind> --status
 
 A month that has not ended is left for --since, which keeps no record of what it has read: run it again
@@ -35,6 +36,7 @@ import html
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -136,11 +138,23 @@ def main():
     seen = {json.loads(l)["id"] for l in open(f)} if f.exists() else set()
     if sys.argv[3] == "--since":
         d0, d1 = sys.argv[4], dt.date.today().isoformat()
-        if d0 == "auto":                                 # a week of overlap picks up notices the listing gained late
-            latest = max((json.loads(l)["published"] for l in open(f)), default=d1) if f.exists() else d1
-            d0 = (dt.date.fromisoformat(latest) - dt.timedelta(days=7)).isoformat()
+        auto = d0 == "auto"
+        if auto:
+            # The listing gives the newest first, so a run cut short leaves a gap below the newest notice held. The day
+            # the record is complete to is therefore kept by itself, and moves on only when a run reaches the end.
+            if "complete_to" not in st:
+                st["complete_to"] = max((json.loads(l)["published"] for l in open(f)), default=d1) if f.exists() else d1
+                json.dump(st, open(st_f, "w"))
+            if time.time() - st.get("read_at", 0) < 12 * 3600:
+                print(f"{dt.datetime.now():%F %T} {kind}: already read to {st['complete_to']} in the past 12 hours", flush=True)
+                return
+            # a week of overlap picks up notices the listing gained late
+            d0 = (dt.date.fromisoformat(st["complete_to"]) - dt.timedelta(days=7)).isoformat()
         with open(f, "a") as fh:
             listed, new, kept = read_range(kind, d0, d1, seen, fh)
+        if auto:
+            st["complete_to"], st["read_at"] = d1, int(time.time())
+            json.dump(st, open(st_f, "w"))
         print(f"{dt.datetime.now():%F %T} {kind} {d0} to {d1}: {listed:,} listed, {new:,} new, {kept:,} of them with an address", flush=True)
         return
     with open(f, "a") as fh:
