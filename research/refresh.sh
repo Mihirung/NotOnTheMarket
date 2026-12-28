@@ -19,7 +19,8 @@
 #    next twelve months).
 #
 # 5. What each home would sell for at the latest month's prices, with a likely range (home_uprn.py, price_model.py). The
-#    model itself is refitted by hand, about once a year (price_model.py test, then fit).
+#    model itself is refitted by hand, about once a year (price_model.py test, then fit). Then how big each home and its
+#    plot are (home_size.py).
 #
 # 6. The homes map: every home in the top quarter, with its address, predicted price and filters (home_address.py,
 #    export_homes.py).
@@ -74,6 +75,8 @@ run python research/src/home_uprn.py
 run python research/src/price_model.py floors
 run python research/src/price_model.py owners
 run python research/src/price_model.py price
+# floor area and plot of each home: the plots themselves (plot_area.py) are measured by hand, about once a year
+run python research/src/home_size.py
 step "export the site"
 run python research/src/export_site_v5.py export $CACHE research/data/geo_postcode.parquet \
     research/outputs/national research/outputs/lab research/outputs/site5

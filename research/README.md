@@ -365,6 +365,16 @@ python research/src/price_model.py fit        # the model that is used
 python research/src/price_model.py price      # prices every owned home, after home_uprn.py
 ```
 
+Every home also carries its floor area and plot (`home_size.py`). Floor areas come from energy certificates and plots from
+the Land Registry's registered outlines, measured once for all 318 councils. A home we can place on its own house shows its
+own figures; the rest are estimates, tested on homes with a known answer and marked "about" on the map
+(`outputs/lab/home_size.json`).
+
+```
+python research/src/plot_area.py research/src/inspire_councils.json    # the plot under every address, council by council; by hand, about once a year
+python research/src/home_size.py                  # tests, then sizes every home the map can show; part of refresh.sh
+```
+
 `outputs/site5_live` is an exact copy of what is published: `web/pack.py` compresses the site's files and the homes map's
 into it, because one version of the page may hold 256 MB and 512 files. The homes map shows each home's address
 (`home_address.py`, from the Price Paid files) and plot boundaries for the councils held in `data/inspire`. To add a council:
