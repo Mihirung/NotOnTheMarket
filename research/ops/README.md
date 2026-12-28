@@ -13,6 +13,11 @@ The scripts find the session scratchpad themselves; set `QM_SCRATCH` to override
 - `planit_wait.sh`: run as a tracked background command during the 18:00 to 06:00 UK window.
   It starts the planning download if needed and exits when the night's 290 requests are used,
   the window closes or the download ends.
+- `notices_night.sh`: reads the newest Gazette notices, once a night between 9pm and 7am UK, as its
+  fair use policy asks (one request every 11 seconds, stop at a refusal). It sends nothing until a
+  contact is set: one line, a company website or address, in `research/data/gazette/contact.txt`
+  (git-ignored) or `GAZETTE_CONTACT`. A refused or interrupted night leaves no gap: the next read
+  starts a week before the last complete one.
 - `backup_incremental.py pack`: packs files under `research/data/{planning,gazette,
   gazette_bankruptcy,epc}` and the scratchpad that changed since the last backup into 7 MB
   pieces and prints one `sha256:<hex>:<path>` line per piece. Upload each piece to the Drive
@@ -41,3 +46,5 @@ The scripts find the session scratchpad themselves; set `QM_SCRATCH` to override
 Not in the backup because they can be fetched again: the plot boundaries (`export_plots.py add` for Bath_and_North_East_Somerset_Council,
 Bristol_City_Council, Somerset_Council, South_Gloucestershire_Council and Wiltshire_Council, then build) and the homes' addresses
 (`home_address.py`, about 5 GB read, 15 minutes). The weekly refresh needs both.
+The size of every plot (`data/plots`, 318 councils) is also left out: `python3 research/src/plot_area.py
+research/src/inspire_councils.json` downloads and measures them again in about half an hour. The weekly refresh needs these too.
