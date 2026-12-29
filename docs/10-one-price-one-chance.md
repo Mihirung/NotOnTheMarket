@@ -26,17 +26,21 @@ owners who named a price on Zillow's old "Make Me Move" asked about 17% over its
 
 ## The national level moves with the market
 
-The live model, scored on three past days it had never seen, against the sales that followed (`chance_days.py`):
+The live model, scored on six past days it had never seen, against the sales that completed six to eighteen months later
+(`chance_days.py`):
 
-| Scored on | We said | Sold | Sold / said |
-|---|---|---|---|
-| 1 October 2022 | 3.87% | 2.89% | 0.75 |
-| 1 October 2023 | 3.48% | 3.65% | 1.05 |
-| 1 October 2024 | 3.30% | 3.29% | 1.00 |
+| Scored on | We said | Sold | Sold / said | What the market did next |
+|---|---|---|---|---|
+| 1 October 2019 | 3.62% | 3.80% | 1.05 | The first lockdown, then a rush |
+| 1 October 2020 | 3.61% | 4.37% | 1.21 | The stamp duty holiday |
+| 1 October 2021 | 4.18% | 3.71% | 0.89 | Cooling |
+| 1 October 2022 | 3.87% | 2.89% | 0.75 | Mortgage rates jumped that week |
+| 1 October 2023 | 3.48% | 3.65% | 1.05 | |
+| 1 October 2024 | 3.30% | 3.29% | 1.00 | |
 
-October 2022 was the week mortgage rates jumped. The model reads the sales already made, so it cannot see a turn coming: in a
-year like that, about a quarter fewer homes sell than it says, everywhere alike. Who is likelier than whom holds up; how many
-in all is only as steady as the market. A campaign forecast should be read with that in mind, and the first replies put it right.
+The model reads the sales already made, so it cannot see a turn coming. In a typical year the total is out by about a tenth;
+at a turn, by a fifth to a quarter, everywhere alike. Who is likelier than whom holds up; how many in all is only as steady as
+the market. A campaign forecast should be read with that in mind, and the first replies put it right.
 
 ## How real offers would settle it
 
