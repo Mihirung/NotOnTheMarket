@@ -82,18 +82,48 @@ def ratios(d, e):
     return out
 
 
+def gain(a, b, y, district, block):
+    """Sellers found in the best tenth of each district, times random: with `a`, with `b`, and the difference with its 95% range."""
+    import local_eval as LE
+    from live_check import top_mask
+    blk = block.astype(np.int64); G = np.random.default_rng(3).poisson(1.0, (500, LE.N_BLOCKS)).astype(float); base = [np.bincount(blk, v, LE.N_BLOCKS) for v in (y, np.ones(len(y)))]; out = []
+    for p in (a, b):
+        top = top_mask(p, district).astype(float); S = [np.bincount(blk, v, LE.N_BLOCKS) for v in (y * top, top)]; f = lambda w: ((w @ S[0]) / (w @ S[1])) / ((w @ base[0]) / (w @ base[1])); out.append((float(f(np.ones(LE.N_BLOCKS))), f(G)))                                      # noqa: E731
+    d = out[0][1] - out[1][1]; return [round(out[0][0], 4), round(out[1][0], 4), round(out[0][0] - out[1][0], 4), *[round(float(np.percentile(d, q)), 4) for q in (2.5, 97.5)]]
+
+
+def miss(t):
+    """How far a table of ratios is from right, each group weighted by its homes."""
+    n = np.array([v[0] for v in t.values()], float); return float((n * np.abs(np.array([v[3] for v in t.values()]) - 1)).sum() / n.sum())
+
+
 def test():
-    from live_check import lift
-    D = {w: read(w) for w in DAYS if (PANEL / f"chance_{w}.npz").exists()}; R = {"days": {}, "steps": {}}
+    """Each step is learned on the days before and used on the day after. It passes if, on both later days, it lowers the log loss, at least
+    halves the miss by value among all homes and brings it down in the top quarter, and costs no ranking (the range does not lie below zero, and
+    the loss is under 0.01). Of those that pass, the one with the lowest log loss is used."""
+    D = {w: read(w) for w in DAYS}; R = {"days": {}, "steps": {}, "use": None}
     for w, d in D.items():
-        R["days"][w] = {"homes": len(d), "said": round(float(d.p.mean()), 5), "sold": round(float(d.y.mean()), 5), **ratios(d, level(d.lp.to_numpy(), d.y.mean()))}; print(w, len(d), R["days"][w]["said"], R["days"][w]["sold"], json.dumps(R["days"][w]["value_all"]), json.dumps(R["days"][w]["place_all"]), flush=True)
-    for w in list(D)[1:]:                                                                         # learned only on days before
-        old = pd.concat([D[x].assign(o=logit(level(D[x].lp.to_numpy(), D[x].y.mean()))) for x in D if x < w], ignore_index=True); d = D[w]; now = level(d.lp.to_numpy(), d.y.mean()); L = lambda e: round(float(-(d.y * np.log(e) + (1 - d.y) * np.log(1 - e)).mean()), 6); r = R["steps"][w] = {"as now": {"log_loss": L(now), "lift": lift(now, d.y.to_numpy(), d.district.to_numpy(), d.block.to_numpy()), "lift_later": lift(now, d.later.to_numpy(float), d.district.to_numpy(), d.block.to_numpy()), **ratios(d, now)}}       # noqa: E731
+        R["days"][w] = {"homes": len(d), "said": round(float(d.p.mean()), 5), "sold": round(float(d.y.mean()), 5), **ratios(d, level(d.lp.to_numpy(), d.y.mean()))}
+    for w in DAYS[1:]:
+        old = pd.concat([D[x].assign(o=logit(level(D[x].lp.to_numpy(), D[x].y.mean()))) for x in DAYS if x < w], ignore_index=True); d = D[w]; now = level(d.lp.to_numpy(), d.y.mean()); L = lambda e: round(float(-(d.y * np.log(e) + (1 - d.y) * np.log(1 - e)).mean()), 6); y, z, di, bl = d.y.to_numpy(), d.later.to_numpy(float), d.district.to_numpy(), d.block.to_numpy()       # noqa: E731
+        r = R["steps"][w] = {"as now": {"log_loss": L(now), **ratios(d, now)}}
         for n, cols in STEPS.items():
-            m = lgb.train(PAR, lgb.Dataset(old[cols], old.y, init_score=old.o), ROUNDS); e = level(d.lp.to_numpy() + m.predict(d[cols], raw_score=True), d.y.mean()); r[n] = {"log_loss": L(e), "lift": lift(e, d.y.to_numpy(), d.district.to_numpy(), d.block.to_numpy()), "lift_later": lift(e, d.later.to_numpy(float), d.district.to_numpy(), d.block.to_numpy()), **ratios(d, e)}
-        for n, v in r.items():
-            print(w, n, v["log_loss"], v["lift"], v["lift_later"], {k: x[3] for k, x in v["value_all"].items()}, {k: x[3] for k, x in v["value_top"].items()}, {k: x[3] for k, x in v["chance_top"].items()}, {k: x[3] for k, x in v["place_all"].items()}, flush=True)
+            m = lgb.train(PAR, lgb.Dataset(old[cols], old.y, init_score=old.o), ROUNDS); e = level(d.lp.to_numpy() + m.predict(d[cols], raw_score=True), d.y.mean()); r[n] = {"log_loss": L(e), "ranking": gain(e, now, y, di, bl), "ranking_later": gain(e, now, z, di, bl), **ratios(d, e)}
+            r[n]["passes"] = bool(r[n]["log_loss"] < r["as now"]["log_loss"] and miss(r[n]["value_all"]) <= miss(r["as now"]["value_all"]) / 2 and miss(r[n]["value_top"]) < miss(r["as now"]["value_top"]) and r[n]["ranking"][4] >= 0 and r[n]["ranking"][2] > -.01)
+    ok = [n for n in STEPS if all(R["steps"][w][n]["passes"] for w in DAYS[1:])]; R["use"] = min(ok, key=lambda n: sum(R["steps"][w][n]["log_loss"] for w in DAYS[1:])) if ok else None
     json.dump(R, open(OUT / "CHANCE_DAYS.json", "w"), indent=1)
+    md = ["# Does the live model's chance match recent sales, and can a small last step put it right?", "", "The deployed model, scored on the tenth of homes never used to fit it, against the sales completing six to eighteen months later. Its overall", "level is judged on its own; the groups below are read with the level set to each day's own. Ratio is sold / said: below 1 we promised too much.", "", "| Scored on | Homes | Said | Sold | Sold / said |", "|---|---|---|---|---|"] + [f"| {w} | {v['homes']:,} | {v['said']:.2%} | {v['sold']:.2%} | {v['sold'] / v['said']:.3f} |" for w, v in R["days"].items()]
+    for g, l in (("value_all", "By value, every home"), ("value_top", "By value, the top quarter"), ("kind_all", "By kind of home"), ("place_all", "London and elsewhere"), ("chance_all", "Along the chance itself")):
+        md += ["", f"## {l}: ratio as now, by day", "", "| | " + " | ".join(DAYS) + " |", "|---|" + "---|" * len(DAYS)] + [f"| {k} | " + " | ".join(f"{R['days'][w][g][k][3]:.3f} ±{R['days'][w][g][k][4]:.3f}" if k in R["days"][w][g] else "" for w in DAYS) + " |" for k in R["days"][DAYS[-1]][g]]
+    md += ["", "## A last step, learned on earlier days and used on a later one", "", " ".join(x.strip() for x in test.__doc__.split("\n")), "", "| Used on | Step | Log loss | Miss by value, all | Miss by value, top quarter | Ranking, times random (was) | Difference (95% range) | Passes |", "|---|---|---|---|---|---|---|---|"]
+    for w in DAYS[1:]:
+        for n, v in R["steps"][w].items():
+            k = v.get("ranking"); md.append(f"| {w} | {n} | {v['log_loss']:.6f} | {miss(v['value_all']):.1%} | {miss(v['value_top']):.1%} | " + (f"{k[0]} ({k[1]}) | {k[2]:+.3f} ({k[3]:+.3f} to {k[4]:+.3f}) | {'yes' if v['passes'] else 'no'} |" if k else " | | |"))
+    md += ["", f"Used in the live score: {R['use'] or 'none'}.", ""]
+    if R["use"]:
+        for g, l in (("value_all", "every home"), ("value_top", "the top quarter"), ("place_all", "London and elsewhere"), ("kind_all", "kind of home"), ("chance_all", "along the chance")):
+            md += ["", f"### Ratio with the step, {l}", "", "| | " + " | ".join(DAYS[1:]) + " |", "|---|" + "---|" * (len(DAYS) - 1)] + [f"| {k} | " + " | ".join(f"{R['steps'][w][R['use']][g][k][3]:.3f}" if k in R["steps"][w][R["use"]][g] else "" for w in DAYS[1:]) + " |" for k in R["steps"][DAYS[-1]][R["use"]][g]]
+    (OUT / "CHANCE_DAYS.md").write_text("\n".join(md) + "\n"); print("\n".join(md))
 
 if __name__ == "__main__":
     {"day": lambda: [day(d) for d in sys.argv[2:]], "test": lambda: test(), "fit": lambda: fit()}[sys.argv[1]]()
