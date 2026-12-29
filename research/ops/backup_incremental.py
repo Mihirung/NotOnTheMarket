@@ -5,7 +5,7 @@
                       limit for one upload; writes <stamp>/pieces.txt, one 'sha256:<hex>:<path>' line per piece
   verify <stamp> <saved Drive listing> ...   every piece is on Drive with the right size (search_files results, as saved)
   commit <stamp>      after verify: accept the new state and delete the pieces
-Covers research/data, research/outputs, the scratchpad's own files and its folders in SCRATCH_DIRS. Left out: what is public
+Covers research/data, research/outputs, the scratchpad's own files and its folders, all but SCRATCH_NOT. Left out: what is public
 or made again in minutes from what is backed up (SKIP). Never packs secrets: planit_run.sh, .epc_token, the Gazette contact,
 session transcripts (bk_knowledge.py makes a copy of those with the secrets taken out).
 """
@@ -23,7 +23,8 @@ S = os.environ.get('QM_SCRATCH') or max(_g.glob('/tmp/claude-0/*/*/scratchpad') 
 REPO = '/home/user/NotOnTheMarket'
 LEDGER = REPO + '/research/data/.bk_ledger.json'; OUT = S + '/bk_out'
 ROOTS = ['research/data', 'research/outputs']
-SCRATCH_DIRS = ['forthouse']
+# every working folder in the scratchpad but these: the packs themselves, the last restore, and copies of tools
+SCRATCH_NOT = {'bk_out', 'restore', 'claude-0', 'share', 'libs', '__pycache__'}
 SECRET = {'planit_run.sh', '.epc_token', 'contact.txt', '.bk_ledger.json'}
 SKIP = ('research/data/onsud/',                       # ONS UPRN Directory: a public download, then onsud_extract.py
         'research/data/planning/applications.parquet', # made again from planning/raw by planning_link.py
@@ -42,7 +43,7 @@ def scan():
             for f in fn: add(os.path.join(dp, f), os.path.relpath(os.path.join(dp, f), REPO))
     for f in os.listdir(S):
         if not f.endswith('.jsonl') and not f.startswith('.'): add(os.path.join(S, f), 'scratchpad/' + f)
-    for d in SCRATCH_DIRS:
+    for d in sorted(x for x in os.listdir(S) if os.path.isdir(os.path.join(S, x)) and x not in SCRATCH_NOT):
         for dp, _, fn in os.walk(os.path.join(S, d)):
             for f in fn: add(os.path.join(dp, f), 'scratchpad/' + os.path.relpath(os.path.join(dp, f), S))
     return cur

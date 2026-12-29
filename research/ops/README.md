@@ -19,7 +19,7 @@ The scripts find the session scratchpad themselves; set `QM_SCRATCH` to override
   (git-ignored) or `GAZETTE_CONTACT`. A refused or interrupted night leaves no gap: the next read
   starts a week before the last complete one.
 - `backup_incremental.py`: covers everything the project has made: `research/data`, `research/outputs`, the scratchpad's own
-  files and the folders named in `SCRATCH_DIRS`. (Until 29 December 2026 it covered only planning, notices and certificates.) What it leaves
+  files and its folders, all but those named in `SCRATCH_NOT`. (Until 29 December 2026 it covered only planning, notices and certificates.) What it leaves
   out is public or made again in minutes, listed in `SKIP`. `status` says what is not on Drive yet; `pack` writes 7 MB pieces, the most the
   Drive connector takes, and `pieces.txt` with one `sha256:<hex>:<path>` line each. Upload each to the Drive folder "04 Incremental"
   (`create_file`, `base64Content` set to that line, `disableConversionToGoogleType` true); above about 40 pieces, share them
