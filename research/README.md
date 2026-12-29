@@ -507,5 +507,6 @@ house-by-house views; `like_this_house_rank.py` adds map measures to the shortli
 from their own windows on the 1 m survey; `like_this_house_final.py` scores them. The weights are ours, not learnt.
 `window_viewshed.py` works out every square metre one house's windows can see, and `viewshed_relief.py` turns that into a
 watertight file for a resin printer, with a flat sea or, given a grid from `seabed_grid.py`, with the seabed in relief. That
-grid is EMODnet's open one, about 115 m between depths, wherever no finer survey file is given to it. Each script's opening
-note says how to run it.
+grid is EMODnet's open one, about 115 m between depths, wherever no finer survey is given to it. For the Fal it is given the
+Hydrographic Office's sonar surveys, 1 to 2 m between depths (`seabed_soundings.py`; free from seabed.admiralty.co.uk with an
+account, Open Government Licence), which cover 73% of the water in the model. Each script's opening note says how to run it.

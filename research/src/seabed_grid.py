@@ -5,7 +5,7 @@ shape and is shifted, smoothly, to meet the fine survey and the shoreline, so no
 step shows at a join. Everything is metres above Ordnance Datum on the 1 m grid.
 
 Usage: python seabed_grid.py <work dir> <coarse .tif> <out.npy> <fine grid> [<fine grid> ...]     (best fine grid first)
-A fine grid is a .tif with its own position, or name.tif:-2.91 to lower it onto the land datum first.
+A fine grid is a .tif with its own position or a .npy from seabed_soundings.py; name.tif:-2.91 lowers it onto the land datum first.
 """
 import sys
 
@@ -20,6 +20,7 @@ COARSE_TO_OD = -2.9                                   # the coarse grid is on lo
 
 
 def onto(path, step, how, shift=0.0):
+    if path.endswith(".npy"): return np.load(path)[::step, ::step] + shift          # already on this grid (seabed_soundings.py)
     with rasterio.open(path) as r:
         a = r.read(1).astype("float32"); bad = ~np.isfinite(a) | (a < -300) | (a > 900)
         if r.nodata is not None: bad |= a == r.nodata
@@ -35,6 +36,17 @@ def spread(val, known, rounds=(256, 128, 64, 32, 16, 8, 4, 2, 1)):
     for s in rounds:
         for _ in range(6): u = np.where(known, val, ndi.uniform_filter(u, 2 * s + 1, mode="nearest"))
     return u
+
+
+def calm(z, sea, flat=0.12, rough=0.30, reach=24):
+    """The ship's passes taken off flat ground. They stand 5 to 20 cm high and rule straight lines across sand; real ground
+    that rough or rougher (rock, wrecks, moorings, the sides of a channel) is left exactly as surveyed. Worked at 2 m."""
+    q = z[::2, ::2]; w = sea[::2, ::2].astype("float32"); g = lambda a, s: ndi.gaussian_filter(a * w, s) / np.maximum(ndi.gaussian_filter(w, s), .02)
+    base = g(q, reach / 2); tilt = q - base; swell = g(base - g(base, reach / 2), 1); d = tilt - swell                      # less the ground's own slow curve
+    amp = np.sqrt(g(d * d, reach / 2)); k = np.clip((amp - flat) / (rough - flat), 0, 1); k = k * k * (3 - 2 * k); k = np.where(np.abs(d) > .6, 1, k); k = np.maximum(k, ndi.gaussian_filter(k, 2))
+    off = (d * (1 - k)).astype("float32"); o = np.repeat(np.repeat(off, 2, 0), 2, 1)[:z.shape[0], :z.shape[1]]
+    print("ship's passes smoothed on", round(float((k < .5)[w > 0].mean()), 2), "of the sea, by", round(float(np.median(np.abs(off[(k < .5) & (w > 0)]))), 3), "m typically,", round(float(np.percentile(np.abs(off[w > 0]), 99)), 2), "m at most (99 in 100)")
+    return np.where(sea, z - ndi.uniform_filter(o, 3), z)
 
 
 if __name__ == "__main__":
@@ -57,7 +69,7 @@ if __name__ == "__main__":
     row = (np.arange(NY) - k // 2) / k; col = (np.arange(NX) - k // 2) / k
     full = ndi.map_coordinates(full5, np.meshgrid(row, col, indexing="ij"), order=1, mode="nearest").astype("float32")
     have = np.isfinite(fine); t = np.clip(ndi.distance_transform_edt(have) / 12, 0, 1)                                       # twelve metres of blending at each join
-    z = np.where(have, np.nan_to_num(fine) * t + full * (1 - t), full); z = np.where(sea, np.minimum(z, -.05), 0).astype("float32")
+    z = np.where(have, np.nan_to_num(fine) * t + full * (1 - t), full); z = calm(z, sea); z = np.where(sea, np.minimum(z, -.05), 0).astype("float32")
     np.save(out, z); w = np.zeros_like(sea); w[900:4250, 300:6900] = True; q = z[w & sea]
     print("in the model's window: fine survey under", round(float((have & w).sum() / (sea & w).sum()), 3), "of the sea; depths", np.percentile(q, [0, 5, 50, 95]).round(1))
     np.save(out.replace(".npy", "_fine.npy"), np.packbits(have))
