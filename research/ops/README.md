@@ -23,7 +23,8 @@ The scripts find the session scratchpad themselves; set `QM_SCRATCH` to override
   out is public or made again in minutes, listed in `SKIP`. `status` says what is not on Drive yet; `pack` writes 7 MB pieces, the most the
   Drive connector takes, and `pieces.txt` with one `sha256:<hex>:<path>` line each. Upload each to the Drive folder "04 Incremental"
   (`create_file`, `base64Content` set to that line, `disableConversionToGoogleType` true); above about 40 pieces, share them
-  among helpers. Then list the folder with `search_files` and run `verify <stamp> <saved listing>`, and only then `commit <stamp>`.
+  among helpers. Then list the folder with `search_files` (`'<folder id>' in ancestors and
+  createdTime > '<start>'`, ordered by `modifiedTime desc`, 1,000 a page: asking by `parentId` and title returns five at a time) and run `verify <stamp> <saved listing>`, and only then `commit <stamp>`.
   The planning, notice and scratchpad files go every night; the outputs after each weekly refresh.
 
 ## Travel times
