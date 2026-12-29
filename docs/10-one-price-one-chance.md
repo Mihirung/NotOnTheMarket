@@ -50,7 +50,7 @@ Checked on 2017 to 2024, with each year's overall level set aside (`CHANCE_CHECK
   Dear homes sold more than we said in 2019, less in 2017, 2018 and 2024. Corrections learned from earlier years made later
   years no better, so none is used.
 - **The very highest chances:** homes given 20 to 30% sold 16.5% of the time. This one recurs, so chances above 10% are now
-  eased (`CHANCE_TAIL.md`): 20% becomes about 15%, 30% about 20%. About 63,000 of 15.8 million homes are touched, a little at
+  eased (`CHANCE_TAIL.md`): 20% becomes about 15%, 30% about 20%. About 53,000 of 15.8 million homes are touched, a little at
   10%, more above.
 
 ## How real offers would settle it

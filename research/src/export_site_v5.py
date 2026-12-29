@@ -449,8 +449,12 @@ def export_area(A, cache, geo, lmk, nat, scored, lad, amen, clim=None):
     part = d.postcode.str.rsplit(" ", n=1)
     d["outcode"] = part.str[0].astype(str); d["sector"] = (part.str[0] + " " + part.str[1].str[0]).astype(str)
     d["band"] = d.est_value.apply(V4.band_of).astype(str)
-    top_cut = float(d.p_sale.quantile(0.80)) if len(d) else 0.0
-    d["top"] = d.p_sale >= top_cut
+    # the homes a card would go to: the likeliest fifth, and never one named in a deceased-estate notice. They are left out
+    # before the cut and before the chance quoted for a group, which could otherwise give one away.
+    if "notice" not in d:
+        d["notice"] = False
+    may = ~d.notice.astype(bool); top_cut = float(d.p_sale[may].quantile(0.80)) if may.any() else 0.0
+    d["top"] = (d.p_sale >= top_cut) & may
     dlat = (d.lat - lat0) * 111.19; dlon = (d.lon - lon0) * 111.19 * np.cos(np.radians(lat0))
     d["mins"] = np.hypot(dlat, dlon) / V4.KMH_URBAN * 60
     d["cell"] = d.sector + "|" + d.ptype + "|" + d.band
@@ -519,9 +523,7 @@ def export_area(A, cache, geo, lmk, nat, scored, lad, amen, clim=None):
     # ---- three owners to show the postcard and offer pages ----------------
     by_pc = H[H.has_garden].reset_index().groupby("postcode").head(1).set_index("postcode")["index"]
     rng = np.random.RandomState({"EX": 42, "BA": 7}.get(A, zlib.crc32(A.encode()) % 2**31))
-    if "notice" not in d:
-        d["notice"] = False
-    pool = d[d.top & ~d.notice.astype(bool) & d.ptype.isin(["S", "T", "D"]) & d.est_value.between(200_000, 700_000)
+    pool = d[d.top & d.ptype.isin(["S", "T", "D"]) & d.est_value.between(200_000, 700_000)
              & d.sector.isin(list(views))].nlargest(400, "p_sale")
     ex_rows, seen_sec = [], set()
     for _, r in pool.iterrows():
