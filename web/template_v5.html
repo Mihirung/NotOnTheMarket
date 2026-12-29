@@ -302,6 +302,7 @@ input[type=range]{width:100%;accent-color:var(--accent);margin-top:9px}
 .cohort h3{font-size:17px;padding-right:30px}
 .cohort .where{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--muted);
   letter-spacing:.05em}
+.ask{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.ask select{width:auto;font:inherit;font-weight:600;padding:3px 6px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--ink)}
 .likely{display:flex;align-items:baseline;gap:8px}
 .likely b{font-family:"Bricolage Grotesque",sans-serif;font-size:23px;font-weight:800;
   color:var(--accent-deep)}
@@ -406,8 +407,8 @@ details.faq p{color:var(--muted);font-size:15px;margin:10px 0 2px}
       1995–2019, 24.3M transactions; out-of-time AUC <span id="footauc"></span>). <span id="foottarget"></span> <span id="footasof"></span> A home named in a bankruptcy order or a deceased-estate notice in The Gazette
       has its likelihood adjusted, and homes named in a deceased-estate notice that have no sale on record are counted in;
       the notices are used for ranking only and are never shown. Air quality and health-access figures
-      are real, from AHAH v4 inputs. Drive times are approximated from straight-line distance, not routed. Offer figures
-      use a proof-of-concept pricing rule, an assumption until campaign data exists.</div>
+      are real, from AHAH v4 inputs. Drive times are approximated from straight-line distance, not routed. The offer is the predicted price, or a
+      chosen share over it; how much a higher offer lifts the chance is an estimate until real offers have been answered.</div>
     <div class="mono" style="margin-top:8px">Contains HM Land Registry data © Crown copyright (OGL v3.0) ·
       The Gazette (OGL v3.0) ·
       ONS postcode geography and UPRN Directory (OGL) · AHAH v4, Geographic Data Service · Environment Agency LIDAR (OGL) ·
@@ -422,12 +423,27 @@ details.faq p{color:var(--muted);font-size:15px;margin:10px 0 2px}
 const DATA = {};
 
 /* ---------- assumptions, stated once ---------- */
-const UNLOCK = 2.2;        // right-offer uplift on base sale propensity
 const CARD_COST = 0.72;    // £ print + post at volume
-const SCAN = 0.010;        // conservative base scan rate (pilot will measure)
-const LIFT = (DATA.model&&DATA.model.lift_top10) || 1.59;   // measured top-decile model lift
-const TALK = 0.33;         // scanners who start a conversation
-const REPLY_PER_CARD = SCAN * LIFT * TALK;
+
+/* ---------- the offer: one price for a home, and the chance its owner takes it ----------
+   A home's chance is the model's: that the owner sells within a year at the predicted price. Each 1% over that price multiplies
+   the odds by e^(OFFER_LIFT/100), and a year's chance is spread evenly over its months. The same sum, with its reasons and the way
+   to correct it from real replies, is in research/src/offer_curve.py; homes.html has it too and shares the choices made here. */
+const OFFER_LIFT = 6.5, OFFERS = [0,5,10,15,20,30], MONTHS = [1,3,6,12,18];
+const ANSWER = 0.10;       // of the owners who would say yes in time, how many see the card, believe it and answer: a guess until real cards go out
+const TALKS = 3;           // conversations for each owner who goes on to say yes: a guess too
+const CARDS_WANTED = 600;  // homes in a first wave
+let O = {offer:0, months:12};
+function readOffer(){ try{ const o=JSON.parse(localStorage.getItem("offer")||"{}"); O={offer:OFFERS.includes(o.offer)?o.offer:0, months:MONTHS.includes(o.months)?o.months:12}; }catch(e){} }
+function setOffer(k,v){ O={...O,[k]:+v}; try{ localStorage.setItem("offer",JSON.stringify(O)); }catch(e){} render(); }
+const takes = (p,o=O) => { const q=Math.min(.98,Math.max(.0005,p||0)), w=q*Math.exp(OFFER_LIFT*o.offer/100), y=w/(1-q+w); return 1-Math.pow(1-y,o.months/12); };
+const offerAt = (v,o=O) => { const x=v*(1+o.offer/100), q=x>=1e6?10000:5000; return Math.max(q,Math.round(x/q)*q); };
+const span = m => m===1?"1 month":m+" months";
+const PCT = x => (x<.0995?(x*100).toFixed(1):Math.round(x*100))+"%";
+const saying = (cells,o=O) => cells.reduce((s,c)=>s+c.n*takes(c.n?c.exp_sellers/c.n:0,o),0);          // owners who would say yes
+const yeses = (cells,o=O) => cells.reduce((s,c)=>s+c.n_top*.96*takes(c.p_top,o)*ANSWER,0);             // and of those written to, who do
+const offerPick = () => `<span class="ask">within <select aria-label="Within how long" onchange="setOffer('months',this.value)">${MONTHS.map(m=>`<option value="${m}" ${m===O.months?"selected":""}>${span(m)}</option>`).join("")}</select> if offered <select aria-label="At what price" onchange="setOffer('offer',this.value)">${OFFERS.map(o=>`<option value="${o}" ${o===O.offer?"selected":""}>${o?o+"% over the predicted price":"the predicted price"}</option>`).join("")}</select></span>`;
+const OFFER_NOTE = "The chance at the predicted price comes from our model, tested on past sales. How much more likely a higher offer makes it is our estimate, until real offers have been answered.";
 
 /* ---------- city ---------- */
 const C = () => DATA.cities[S.city] || DATA.cities[DATA.default_area];
@@ -890,8 +906,6 @@ function scheduleAreas(){ clearTimeout(scheduleAreas.t); scheduleAreas.t=setTime
    fits each priority. */
 const LEVELS = [["must","Must"],["high","Important"],["nice","Nice to have"],["off","Don't mind"]];
 const WEIGHT = {high:3, nice:1};
-const REPLIES_WANTED = 3;
-const CARDS_WANTED = Math.ceil(REPLIES_WANTED/REPLY_PER_CARD);
 function prio(k, d){ return (S.brief.prio||{})[k] || d; }
 function setPrio(k, v){ S.brief.prio={...(S.brief.prio||{}), [k]:v}; save(); render(); }
 /* whether a criterion has a target yet: until it has, its priority is shown dimmed */
@@ -915,7 +929,7 @@ function jointShare(c, keys){ if(!keys.length) return 1; if(c.nat) return natSha
 function criteria(b){ const K=[], A=activeAnchors(b);
   A.forEach((a,i)=>K.push({key:"anc"+i, label:`${a.mins} min ${MODE1[a.mode]} to ${a.label}`, prio:a.prio||"must",
     fit:c=>{ const t=cellMins(c,a); return t<=a.mins?1:Math.max(0,1-(t-a.mins)/(0.5*a.mins)); }}));
-  K.push({key:"budget", label:`The right offer within ${GBP(b.max)}`, prio:prio("budget","must"), fit:c=>near1(c.offer_med,b.max,0.25)});
+  K.push({key:"budget", label:`The offer within ${GBP(b.max)}`, prio:prio("budget","must"), fit:c=>near1(offerAt(c.value_med),b.max,0.25)});
   if(airStep(b)>0){ const l=noxLimit(b); K.push({key:"air", label:"Clean air: "+AIR_STEPS[airStep(b)][0].toLowerCase(), prio:prio("air","high"), fit:c=>near1(c.nox,l,0.5)}); }
   if(openStep(b)>0){ const l=densLimit(b); K.push({key:"open", label:"Open surroundings: "+OPEN_STEPS[openStep(b)][0].toLowerCase(), prio:prio("open","high"), fit:c=>near1(c.density,l,0.5)}); }
   if(b.gpKm<6) K.push({key:"gp", label:`A GP within ${b.gpKm} km`, prio:prio("gp","high"), fit:c=>near1(c.km_gp,b.gpKm,1)});
@@ -966,7 +980,7 @@ function matchCells(b){
   const nx = noxLimit(b), dn = densLimit(b), need = viewNeed(b), out=[];
   for(const c of C().cells){
     const [lo] = BANDR[c.band];
-    if(!(b.types.includes(c.ptype) && lo < b.max && c.offer_med <= b.max*1.06
+    if(!(b.types.includes(c.ptype) && lo < b.max && offerAt(c.value_med) <= b.max*1.06
       && c.nox <= nx && c.density <= dn && (b.minsCentre>=60 || c.min_centre <= b.minsCentre) && c.km_gp <= b.gpKm && near(c, b))) continue;
     const f = viewFrac(c, need), n = Math.round(c.n*f);
     if(n < 1) continue;
@@ -977,9 +991,7 @@ function matchCells(b){
 function summarise(cells){
   const n = cells.reduce((s,c)=>s+c.n,0);
   const nTop = cells.reduce((s,c)=>s+c.n_top,0);
-  const exp = cells.reduce((s,c)=>s+c.exp_sellers,0);
-  const likely = Math.min(Math.round(exp*UNLOCK), Math.round(n*0.5));
-  const expReplies = nTop * REPLY_PER_CARD;
+  const likely = Math.round(saying(cells)), expReplies = yeses(cells)*TALKS;
   return {n, nTop, likely, expReplies, pSilent: Math.exp(-expReplies),
           cost: nTop*CARD_COST, sectors:new Set(cells.map(c=>c.sector)).size};
 }
@@ -993,7 +1005,7 @@ function warmBook(){
   const days = [2,3,5,6,8,9,11,13,15,17,19,22,24,27,30,33];
   return pool.map((c,i)=>({
     sector:c.sector, ptype:c.ptype, band:c.band, value:c.value_med, density:c.density,
-    offer:c.offer_med, tenure:Math.round(c.tenure_med), nox:c.nox,
+    offer:offerAt(c.value_med), tenure:Math.round(c.tenure_med), nox:c.nox,
     mins:c.min_centre, days:days[i%days.length],
     stage: i%5===0 ? "ready" : (i%3===0 ? "talking" : "curious")
   }));
@@ -1085,7 +1097,7 @@ function vHome(){
     <div class="postcard tilt" aria-hidden="true">
       <div class="pc-msg">
         <div class="h">Someone would like to buy a home like yours.</div>
-        <div class="o">A vetted buyer is ready at <b>${GBPk((ex0.offer_mid||400000)*0.96)}–${GBPk((ex0.offer_mid||400000)*1.04)}</b>.<br>No listing. No viewings circus.<br>Scan for your private offer.</div>
+        <div class="o">A vetted buyer is ready at <b>${GBP(offerAt(ex0.est_value||400000))}</b>.<br>No listing. No viewings circus.<br>Scan for your private offer.</div>
       </div>
       <div class="pc-rule"></div>
       <div class="pc-stamp" id="heroQR"></div>
@@ -1389,11 +1401,11 @@ function railHTML(R0){
         <div class="big num">${s.n.toLocaleString()}</div>
         <div class="sub">homes ${where}, across ${s.sectors} postcode sector${s.sectors===1?"":"s"}${AREAS_WAITING?` · loading ${AREAS_WAITING} more area${AREAS_WAITING>1?"s":""}…`:""}</div>
         <div style="height:1px;background:var(--line);margin:14px 0"></div>
-        <div class="kv"><span class="k">Would move for the right offer</span><span class="v num">≈ ${s.likely.toLocaleString()}</span></div>
+        <div class="kv"><span class="k">Would sell within ${span(O.months)} at ${O.offer?O.offer+"% over":"the predicted price"}</span><span class="v num">≈ ${s.likely.toLocaleString()}</span></div>
         <div class="kv"><span class="k">We'd write to</span><span class="v num">${s.nTop.toLocaleString()}</span></div>
         <div class="kv"><span class="k">Replies to expect from a first wave</span><span class="v num">≈ ${s.expReplies.toFixed(1)}</span></div>
         ${R.short?`<p class="note" style="margin:10px 0 0;color:var(--warn)">Fewer homes than a reliable first wave needs: even counting near misses, only these are ${where}. Allow more travel time or relax a must.</p>`
-          : Math.max(R.fullHomes, reachAreas.fullHomes||0)>s.n?`<p class="note" style="margin:10px 0 0">The best-fitting ${s.n.toLocaleString()} of ${Math.max(R.fullHomes, reachAreas.fullHomes||0).toLocaleString()} homes in England and Wales that meet every must: enough for about ${REPLIES_WANTED} replies.</p>`:""}
+          : Math.max(R.fullHomes, reachAreas.fullHomes||0)>s.n?`<p class="note" style="margin:10px 0 0">The best-fitting ${s.n.toLocaleString()} of ${Math.max(R.fullHomes, reachAreas.fullHomes||0).toLocaleString()} homes in England and Wales that meet every must: enough for a first wave of ${CARDS_WANTED} cards.</p>`:""}
         <div class="fitrep">
           <h4>How well they fit</h4>
           ${rep.map(r=>`<div class="fitrow"><div class="fitlab"><span class="plev ${r.k.prio}">${(LEVELS.find(l=>l[0]===r.k.prio)||[])[1]||""}</span> ${esc(r.k.label)}</div>
@@ -1509,7 +1521,7 @@ function vSearch(){
       <div class="crit">
         <div class="lab"><b>Budget ceiling</b><span class="val" id="val-max">${sliderText("max")}</span></div>
         ${prioCtl("budget","must")}
-        <div class="why">What you could pay for the <i>right offer</i>, usually 6–20% over today's value.</div>
+        <div class="why">The most you would pay: the offer on the card, ${O.offer?O.offer+"% over the predicted price":"which is the predicted price"}, has to fit within it.</div>
         <input type="range" min="180000" max="900000" step="25000" value="${b.max}"
           aria-label="budget" oninput="slide('max',+this.value)">
       </div>
@@ -1590,15 +1602,16 @@ function vResults(){
   S.selected = S.selected.filter(id=>cells.some(c=>cellId(c)===id)); save();
   const selCells = cells.filter(c=>S.selected.includes(cellId(c)));
   const selCards = selCells.reduce((a,c)=>a+c.n_top,0);
-  const selReplies = selCards*REPLY_PER_CARD;
+  const selReplies = yeses(selCells)*TALKS;
   return `<div class="fadein">
   <div class="eyebrow">What's out there</div>
   <div class="resulthead">
     <div>
       <div class="bignum num">${s.n.toLocaleString()} homes <small>fit the life you described</small></div>
       <div style="font-size:17px;margin-top:6px">≈ <b class="num" style="color:var(--accent-deep)">${s.likely.toLocaleString()}</b>
-        would sell for the right offer within ${DATA.model.target==="late"?18:12} months. Portals in this area today show roughly
-        <b class="num">${Math.max(1,Math.round(s.n*0.032)).toLocaleString()}</b>.</div>
+        would sell ${offerPick()}</div>
+      <p class="note" style="margin:8px 0 0;max-width:60ch">${OFFER_NOTE} Portals in this area today show roughly
+        <b class="num">${Math.max(1,Math.round(s.n*0.032)).toLocaleString()}</b>.</p>
       ${asOf()?`<div class="mono" style="font-size:11px;color:var(--muted);margin-top:8px">${esc(asOf())}</div>`:""}
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="#/homes" onclick="return toHomes()">See the likeliest on the map</a>
@@ -1614,7 +1627,7 @@ function vResults(){
       <div class="warm ${w.stage==="ready"?"hot":""}">
         <div><b>${PT1[w.ptype][0].toUpperCase()+PT1[w.ptype].slice(1)}, ${esc(w.sector)}█</b>
           <div class="note">Owner ${w.tenure} yrs · ${w.mins} min to centre · NOx ${w.nox}
-            · would consider <b style="color:var(--accent-deep)">${GBPk(w.offer*0.96)}–${GBPk(w.offer*1.04)}</b></div></div>
+            · would consider <b style="color:var(--accent-deep)">${GBP(w.offer)}</b></div></div>
         <span class="pill ${w.stage==="ready"?"warm":"cool"}">${
           w.stage==="ready"?"ready to proceed":w.stage==="talking"?"in conversation":"curious"} · ${w.days}d ago</span>
       </div>`).join("")}
@@ -1627,7 +1640,7 @@ function vResults(){
   <div class="cohortgrid">
     ${cells.slice(0,12).map(c=>{
       const id=cellId(c), sel=S.selected.includes(id);
-      const lk=Math.min(Math.round(c.exp_sellers*UNLOCK), Math.round(c.n*0.5));
+      const lk=saying([c]);
       return `<div class="cohort ${sel?"sel":""}" tabindex="0" role="button" aria-pressed="${sel}"
         onclick="selC('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selC('${id}')}">
         <div class="tick">✓</div>
@@ -1635,10 +1648,10 @@ function vResults(){
         ${A.length?`<div class="journeys">${A.map(a=>`<span>≈ ${Math.round(cellMins(c,a))} min ${MODE1[a.mode]} to ${esc(a.label)}</span>`).join("")}</div>`:""}
         <div class="fitchips">${R.K.map(k=>`<span class="fc ${c.fits[k.key]>=0.999?"ok":c.fits[k.key]>=0.5?"part":"no"}" title="${esc(k.label)}">${esc(k.label)}</span>`).join("")}</div>
         <h3>${PT[c.ptype]}, ${BANDL[c.band]}</h3>
-        <div class="likely"><b class="num">≈ ${lk}</b><span>of ${c.n.toLocaleString()} would move for the right offer</span></div>
+        <div class="likely"><b class="num">≈ ${lk<9.5?lk.toFixed(1):Math.round(lk)}</b><span>of ${c.n.toLocaleString()} would sell at this offer within ${span(O.months)}</span></div>
         ${c.f<1?`<div class="viewmatch">${c.n.toLocaleString()} of the ${c.n0.toLocaleString()} homes here have the view you asked for</div>`:""}
-        <div class="kv"><span class="k">Typical value today</span><span class="v num">${GBPk(c.value_med)}</span></div>
-        <div class="kv"><span class="k">The right offer</span><span class="v num" style="color:var(--accent-deep)">${GBPk(c.offer_med*0.96)}–${GBPk(c.offer_med*1.04)}</span></div>
+        <div class="kv"><span class="k">Typical predicted price</span><span class="v num">${GBP(offerAt(c.value_med,{offer:0}))}</span></div>
+        <div class="kv"><span class="k">Your offer${O.offer?`, ${O.offer}% over`:""}</span><span class="v num" style="color:var(--accent-deep)">${GBP(offerAt(c.value_med))}</span></div>
         <div class="tags"><span class="tag">NOx ${c.nox}</span><span class="tag">${c.min_centre} min to centre</span>
           <span class="tag">GP ${c.km_gp} km</span><span class="tag">${Math.round(c.tenure_med)} yrs owned</span>
           ${c.km_park!=null?`<span class="tag">Park ${Math.round(c.km_park*1000)} m</span>`:""}
@@ -1652,7 +1665,7 @@ function vResults(){
         ${(()=>{const v=viewOf(c.sector,c.area); if(!v) return ""; return `
         <div class="panomini">${panoSVG(v.homes[0].up,{mini:true,label:"Typical upstairs view in "+c.sector})}</div>
         <div class="viewtags">${viewTags(v)}<button class="seeview" onclick="event.stopPropagation();openView('${esc(c.sector)}','${c.area}')">See the view →</button></div>`;})()}
-        <div class="note" style="margin-top:2px">${c.n_top} cards · premium ≈ ${(c.premium_med*100).toFixed(0)}%</div>
+        <div class="note" style="margin-top:2px">${c.n_top} card${c.n_top===1?"":"s"}, to the likeliest homes: ${PCT(takes(c.p_top))} each at this offer</div>
       </div>`;}).join("")}
   </div>
   ${cells.length>12?`<p class="note" style="margin-top:12px">Showing the 12 best-fitting of ${cells.length} pockets.</p>`:""}
@@ -1673,7 +1686,7 @@ function selC(id){ const i=S.selected.indexOf(id);
   if(i>=0) S.selected.splice(i,1); else S.selected.push(id); save(); render(); }
 function startCampaign(){
   const cells=cohort(S.brief).cells.filter(c=>S.selected.includes(cellId(c)));
-  S.campaign={cards:cells.reduce((a,c)=>a+c.n_top,0), sent:false};
+  S.campaign={cards:cells.reduce((a,c)=>a+c.n_top,0), p:cells.map(c=>[c.n_top,c.p_top]), sent:false};
   S.day=0; S.connected=false; save(); go("/campaign");
 }
 
@@ -1683,7 +1696,8 @@ function vCampaign(){
     <p style="color:var(--muted)">Choose some pockets first. Your postcards start there.</p>
     <a class="btn" href="#/results">See what's out there</a></div>`;
   const c=S.campaign, cards=c.cards, ex=C().exemplars[0];
-  const replies=cards*REPLY_PER_CARD, scans=Math.max(1,Math.round(cards*SCAN*LIFT));
+  const to=(c.p||[]).map(([n_top,p_top])=>({n_top,p_top})), o=c.offer||O, would=to.reduce((s,x)=>s+x.n_top*.96*takes(x.p_top,o),0), yes=yeses(to,o), replies=yes*TALKS, price=GBP(offerAt(ex.est_value,o));
+  const few=x=>x<9.5?x.toFixed(1):Math.round(x).toLocaleString(), wide=x=>Math.max(1,Math.min(96,x/Math.max(cards,1)*100)).toFixed(1);
   if(!c.sent) return `<div class="fadein" style="max-width:920px;margin:0 auto">
     <div class="eyebrow">Your campaign · review</div>
     <h1 style="font-size:31px;margin:8px 0 16px">One card. ${cards.toLocaleString()} doors. Your offer on it.</h1>
@@ -1691,7 +1705,7 @@ function vCampaign(){
       <div class="postcard">
         <div class="pc-msg">
           <div class="h">Someone would like to buy a home like yours.</div>
-          <div class="o">A vetted buyer is ready at <b>${GBPk(ex.offer_mid*0.96)}–${GBPk(ex.offer_mid*1.04)}</b>.<br>Private, no obligation, no listing.<br>Scan for your offer. It expires in 30 days.</div>
+          <div class="o">A vetted buyer is ready at <b>${price}</b>.<br>Private, no obligation, no listing.<br>Scan for your offer. It stands for ${span(o.months)}.</div>
         </div>
         <div class="pc-rule"></div>
         <div class="pc-stamp" id="cardQR"></div>
@@ -1700,6 +1714,11 @@ function vCampaign(){
         <div class="pc-foot"><span>ref ${esc(ex.code)}</span><span>one card only, we don't chase</span></div>
       </div>
       <div>
+        <div class="panel" style="margin-bottom:16px">
+          <div style="font-size:16px">This owner's chance of selling ${offerPick()}</div>
+          <div class="bignum num" style="margin:8px 0 4px">${PCT(takes(ex.p_sale))} <small>at ${price}</small></div>
+          <p class="note" style="margin:0">The price on the card and how long it stands are the ones chosen here, and every card carries its own home's price. ${OFFER_NOTE} The price is subject to a visit.</p>
+        </div>
         <div class="panel">
           <div class="kv"><span class="k">Postcards (highest-likelihood only)</span><span class="v num">${cards.toLocaleString()}</span></div>
           <div class="kv"><span class="k">Print &amp; postage @ £${CARD_COST.toFixed(2)}</span><span class="v num">${GBP(cards*CARD_COST)}</span></div>
@@ -1708,15 +1727,15 @@ function vCampaign(){
           <div style="height:1px;background:var(--line);margin:12px 0"></div>
           <div class="funnel" aria-label="expected response, modelled">
             <div class="frow"><span class="lbl">Delivered</span><div class="fbar" style="width:96%"></div><span class="val num">≈ ${Math.round(cards*.96).toLocaleString()}</span></div>
-            <div class="frow"><span class="lbl">Read their offer</span><div class="fbar" style="width:${Math.max(2.5,SCAN*LIFT*100)}%"></div><span class="val num">≈ ${scans}</span></div>
-            <div class="frow"><span class="lbl">Start a conversation</span><div class="fbar" style="width:${Math.max(1.2,REPLY_PER_CARD*100)}%"></div><span class="val num">≈ ${replies.toFixed(1)}</span></div>
-            <div class="frow"><span class="lbl">Agreed sale</span><div class="fbar" style="width:.6%;background:var(--post)"></div><span class="val num">0–${Math.max(1,Math.round(replies*0.15))}</span></div>
+            <div class="frow"><span class="lbl">Would sell at this price in time</span><div class="fbar" style="width:${wide(would)}%"></div><span class="val num">≈ ${few(would)}</span></div>
+            <div class="frow"><span class="lbl">Start a conversation</span><div class="fbar" style="width:${wide(replies)}%"></div><span class="val num">≈ ${few(replies)}</span></div>
+            <div class="frow"><span class="lbl">Say yes through the card</span><div class="fbar" style="width:${wide(yes)}%;background:var(--post)"></div><span class="val num">≈ ${few(yes)}</span></div>
           </div>
-          <p class="note">Modelled on a conservative 1.0% read rate and the measured ${LIFT.toFixed(2)}× targeting lift.
-            The pilot exists to replace these with real numbers.</p>
+          <p class="note">How many would sell comes from the chance above, home by home. That one in ten of them sees the card, believes it and
+            answers, and that two more talk to us for each one who says yes, are guesses. The pilot exists to replace them with real numbers.</p>
         </div>
         <button class="btn post" style="margin-top:16px;width:100%;justify-content:center"
-          onclick="S.campaign.sent=true;S.day=0;save();render()">Post my ${cards.toLocaleString()} cards</button>
+          onclick="S.campaign.sent=true;S.campaign.offer={...O};S.day=0;save();render()">Post my ${cards.toLocaleString()} cards</button>
       </div>
     </div>
   </div>`;
@@ -1724,8 +1743,8 @@ function vCampaign(){
   const d=S.day, ex2=C().exemplars[1]||ex, ex3=C().exemplars[2]||ex;
   const events=[[0,"Cards printed & handed to Royal Mail",d>=0],
     [2,`Delivered: ${Math.round(cards*.96).toLocaleString()} of ${cards.toLocaleString()} doors`,d>=2],
-    [3,"First scans: owners reading their offers",d>=3],
-    [5,"Replies arriving",d>=5],[6,"An owner accepted your range",d>=6]];
+    [3,"First scans: owners opening their offers",d>=3],
+    [5,"Replies arriving",d>=5],[6,"An owner accepted your price",d>=6]];
   return `<div class="fadein" style="max-width:920px;margin:0 auto">
     <div class="eyebrow">Your campaign · live</div>
     <h1 style="font-size:31px;margin:8px 0 8px">Cards are out. Day ${d}.</h1>
@@ -1736,7 +1755,7 @@ function vCampaign(){
       <div>
         <div class="panel">
           <div class="kv"><span class="k">Doors reached</span><span class="v num">${d>=2?Math.round(cards*.96).toLocaleString():"…"}</span></div>
-          <div class="kv"><span class="k">Offers read</span><span class="v num">${d>=3?Math.min(scans,Math.round(scans*(d-2)/4)):"…"}</span></div>
+          <div class="kv"><span class="k">Offers read</span><span class="v num">${d>=3?Math.max(d-2,Math.round(replies*(d-2))):"…"}</span></div>
           <div class="kv"><span class="k">Conversations</span><span class="v num">${d>=5?3:"…"}</span></div>
           <div class="kv"><span class="k">Accepted</span><span class="v num" style="color:var(--post)">${d>=6?1:"…"}</span></div>
         </div>
@@ -1757,12 +1776,12 @@ function vCampaign(){
         <div class="warm"><div><b>${esc(ex3.sector)}█</b> · ${PT1[ex3.ptype]} · owner ${ex3.tenure} yrs
           <div class="note">"Not this year. Ask me again in spring."</div></div><span class="pill cool">later</span></div>
         ${d>=6?`<div class="warm hot"><div><b>${esc(ex.sector)}█</b> · ${PT1[ex.ptype]} · owner ${ex.tenure} yrs
-          <div class="note">Accepted your range <b>${GBPk(ex.offer_mid*0.96)}–${GBPk(ex.offer_mid*1.04)}</b> and wants to proceed.</div></div>
+          <div class="note">Accepted your price of <b>${price}</b> and wants to proceed.</div></div>
           ${S.connected?`<span class="pill okp">connected</span>`
             :`<button class="btn post" onclick="S.connected=true;save();render()">Review &amp; connect</button>`}</div>`:""}`:""}
         ${S.connected?`<div class="panel" style="margin-top:16px;border-color:var(--accent)">
           <div class="eyebrow">You're connected</div>
-          <h3 style="font-size:19px;margin:6px 0 2px">${PT1[ex.ptype][0].toUpperCase()+PT1[ex.ptype].slice(1)}, ${esc(ex.sector)}█, agreed at ${GBPk(ex.offer_mid)}</h3>
+          <h3 style="font-size:19px;margin:6px 0 2px">${PT1[ex.ptype][0].toUpperCase()+PT1[ex.ptype].slice(1)}, ${esc(ex.sector)}█, agreed at ${price}</h3>
           <p class="note">Full address and photos unlock when both sides confirm ID. That protects you both.</p>
           <ul class="checklist">
             <li><span class="st done">DONE</span> Both parties verified (AML &amp; ID)</li>
@@ -1833,7 +1852,7 @@ function vOffer(code){
     if(a && !DATA.cities[a] && (DATA.index||[]).some(x=>x.code===a)){ loadArea(a).then(render).catch(()=>{}); return `<p class="note">Opening your note…</p>`; }
     ex = C().exemplars[0]; }
   const city = DATA.cities[ex.city];
-  const st = S.seller[code]||"new";
+  const st = S.seller[code]||"new", o=(S.campaign&&S.campaign.sent&&S.campaign.offer)||O;
   const head = `<div class="eyebrow">Private offer · ref <span class="mono">${esc(code)}</span></div>`;
   if(st==="declined") return `<div class="offerhero fadein" style="text-align:center;padding:40px 0">
     ${head}<h1 style="font-size:29px;margin:14px 0">Understood. We won't write again.</h1>
@@ -1849,8 +1868,8 @@ function vOffer(code){
       <div class="step"><div><b>Today: a real person calls you.</b><br><span class="note">Your progression
       lead confirms the number and answers anything. You can stop at any point before contracts, with no fee and no tie-in.</span></div></div>
       <div class="step"><div><b>This week: one walkthrough.</b><br><span class="note">The buyer visits once,
-      with us present. If the home matches what the public record says, the range holds; we agree the final
-      figure openly on the day.</span></div></div>
+      with us present. If the home matches what the public record says, the price holds; if anything changes it,
+      we agree the figure openly on the day.</span></div></div>
       <div class="step"><div><b>Weeks 2–8: we run the paperwork.</b><br><span class="note">Conveyancing,
       survey, chain (we can find your next home inside Quiet Market too). We chase everyone weekly. You never
       negotiate directly unless you want to.</span></div></div>
@@ -1860,10 +1879,10 @@ function vOffer(code){
   return `<div class="offerhero fadein" style="padding:12px 0">
     ${head}
     <h1 style="font-size:clamp(27px,4.5vw,39px);margin:12px 0 6px">A vetted buyer is ready to pay</h1>
-    <div class="offerbig num">${GBP(ex.offer_lo)} – ${GBP(ex.offer_hi)}</div>
+    <div class="offerbig num">${GBP(offerAt(ex.est_value,o))}</div>
     <p style="font-size:17px;margin:10px 0 4px">for a ${PT1[ex.ptype]} like yours in <b>${esc(ex.sector)}█</b>.</p>
-    <p style="color:var(--muted)">That's around <b class="num">${ex.premium_pct.toFixed(0)}% over</b> what homes
-    like yours have been changing hands for. They weren't looking for your street. They were looking for
+    <p style="color:var(--muted)">${o.offer?`That's <b class="num">${o.offer}% over</b> what we would expect it to sell for on the open market.`:`That's what we would expect it to sell for on the open market, without the agent, the listing or the fee.`}
+    The offer stands for ${span(o.months)}. They weren't looking for your street. They were looking for
     clean air, ${ex.min_centre} minutes from ${city.centre_name}, and a home like yours. Yours fits.</p>
     <div class="actions">
       <button class="btn post" onclick="S.seller['${esc(code)}']='accepted';save();render()">I'm interested, start the conversation</button>
@@ -1903,7 +1922,7 @@ function vOffer(code){
         <p>Nothing. No estate agency fee, no marketing, no listing. The buyer pays us on completion. If you'd
         normally pay 1.5% to an agent, that's roughly <b class="num">${GBP(ex.est_value*0.015)}</b> staying in your pocket.</p></details>
       <details class="faq"><summary>Is the number real? What if my home is nicer than average?</summary>
-        <p>The range is a genuine starting commitment based on your street's record, not a teaser. If your
+        <p>The price is a genuine offer based on your street's record, subject to one visit, not a teaser. If your
         home is better than the public record suggests, the walkthrough is where the number moves up,
         openly, on the day, with us anchoring it.</p></details>
       <details class="faq"><summary>What if I need somewhere to move to?</summary>
@@ -1918,7 +1937,7 @@ function vOffer(code){
    made here is carried over through this browser's storage, which the two pages share. */
 function toHomes(){ try{ localStorage.setItem("homes-from-brief", JSON.stringify(S.brief)); }catch(e){} go("/homes"); return false; }
 function render(){
-  const r=route(), homes=r.v==="homes";
+  readOffer(); const r=route(), homes=r.v==="homes";
   document.body.classList.toggle("homesmode", homes);
   if(homes){ document.getElementById("nav").innerHTML=nav("homes"); document.getElementById("citysw").innerHTML="";
     const app=document.getElementById("app"); if(!app.querySelector(".homesframe")) app.innerHTML=`<iframe class="homesframe" src="homes.html" title="Homes map"></iframe>`;

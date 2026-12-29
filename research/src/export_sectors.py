@@ -100,12 +100,12 @@ def build(site_dir):
                 types.append([t, int(sum(tn)), int(sum(c[ix["n_top"]] for c in tc)),
                               round(sum(c[ix["exp_sellers"]] for c in tc), 2),
                               round(wmean([c[ix["p_med"]] for c in tc], tn) or 0, 4),
-                              int(round(wmedian([c[ix["offer_med"]] for c in tc], tn) or 0, -3))])
+                              int(round(wmedian([c[ix["value_med"]] for c in tc], tn) or 0, -3))])
             rows.append([sec, d["code"], round(lat, 4), round(lon, 4), *place, *nbd.get(sec, blank), types])
     out = site_dir / "sectors.json"
     out.write_text(json.dumps({"cols": ["sector", "area", "lat", "lon", *PLACE, *[c for c, *_ in NEIGH], "types"],
                                "national": nat,
-                               "type_cols": ["ptype", "n", "n_top", "exp_sellers", "p_med", "offer_med"],
+                               "type_cols": ["ptype", "n", "n_top", "exp_sellers", "p_med", "value_med"],
                                "rows": rows}, separators=(",", ":")))
     print(f"{len(rows):,} sectors -> {out} ({out.stat().st_size / 1e6:.2f} MB)")
 

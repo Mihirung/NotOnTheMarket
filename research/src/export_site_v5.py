@@ -100,7 +100,7 @@ BUILD = [("extend", "Room to extend without planning permission",
 PD_COLS = ["h3", "pd_rear_m", "pd_loft", "in_conservation", "listed", "add_value", "add_m2"]
 NATION_FLAGS = [k for k, *_ in V4.GENERIC] + [k for k, *_ in V4.LIGHT] + [k for k, *_ in BUILD]
 # cells travel as rows; the page turns them back into objects with these names (outcode is the sector's first part)
-CELL_COLS = ["sector", "ptype", "band", "n", "n_top", "exp_sellers", "p_med", "value_med", "offer_med", "premium_med",
+CELL_COLS = ["sector", "ptype", "band", "n", "n_top", "exp_sellers", "p_med", "value_med", "p_top",
              "tenure_med", "nox", "density", "km_gp", "min_centre", "lat", "lon", "vm",
              "km_hosp", "km_park", "km_blue", "km_pub", "add_value",
              "sun_h", "rain_mm", "winter_c", "summer_c", "frosts", "wind", "warm_2c", "hot_2c"]
@@ -444,9 +444,6 @@ def export_area(A, cache, geo, lmk, nat, scored, lad, amen, clim=None):
     part = d.postcode.str.rsplit(" ", n=1)
     d["outcode"] = part.str[0].astype(str); d["sector"] = (part.str[0] + " " + part.str[1].str[0]).astype(str)
     d["band"] = d.est_value.apply(V4.band_of).astype(str)
-    pct = d.p_sale.rank(pct=True)
-    d["premium"] = 0.06 + 0.12 * (1 - pct) + 0.004 * d.tenure.astype(float).clip(upper=25)
-    d["offer_mid"] = d.est_value * (1 + d.premium)
     top_cut = float(d.p_sale.quantile(0.80)) if len(d) else 0.0
     d["top"] = d.p_sale >= top_cut
     dlat = (d.lat - lat0) * 111.19; dlon = (d.lon - lon0) * 111.19 * np.cos(np.radians(lat0))
@@ -469,7 +466,7 @@ def export_area(A, cache, geo, lmk, nat, scored, lad, amen, clim=None):
                 vm += [int(m_), round(float(w_), 1)]
         cells.append([sec, pt, band, int(len(g)), int(g.top.sum()), round(float(g.p_sale.sum()), 2),
                       round(float(g.p_sale.median()), 4), int(g.est_value.median() // 1000 * 1000),
-                      int(g.offer_mid.median() // 1000 * 1000), round(float(g.premium.median()), 3),
+                      round(float(g.p_sale[g.top].mean()), 4) if g.top.any() else 0,          # the homes a card would go to
                       float(g.tenure.median()), round(float(g.nox.median()), 1), int(g.pc_within_1km.median()),
                       round(float(g.km_gp.median()), 2), int(round(g.mins.median())), round(float(g.lat.median()), 4),
                       round(float(g.lon.median()), 4), vm,
@@ -534,9 +531,7 @@ def export_area(A, cache, geo, lmk, nat, scored, lad, amen, clim=None):
     exemplars = [{
         "code": f"{r.outcode}-{rng.randint(0x1000, 0xFFFF):04X}", "city": A, "sector": r.sector,
         "ptype": r.ptype, "tenure": int(r.tenure), "p_sale": round(float(r.p_sale), 3),
-        "est_value": int(round(r.est_value, -4)), "offer_lo": int(round(r.offer_mid * 0.96, -3)),
-        "offer_mid": int(round(r.offer_mid, -3)), "offer_hi": int(round(r.offer_mid * 1.04, -3)),
-        "premium_pct": round(float(r.premium) * 100, 1), "nox": round(float(r.nox), 1),
+        "est_value": int(round(r.est_value)), "nox": round(float(r.nox), 1),
         "min_centre": int(round(r.mins)), "home": {"kind": "yours", **drawn[i]}} for r, i in ex_rows]
 
     outs = {}
