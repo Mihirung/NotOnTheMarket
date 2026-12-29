@@ -231,6 +231,10 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
     out["postcode"] = pd.Categorical.from_codes(out.pc.to_numpy(), categories=pd.Index(panel.pc_names).astype(str))
     out = out.drop(columns="pc"); out["unseen"] = False
     n_notice = int(out.notice.sum())                      # scored homes with a notice, before any others are added
+    if label == "late" and (Path(deploy_json).parent / "chance_step.txt").exists():      # the chance put right by value (outputs/signals/CHANCE_DAYS.json)
+        import chance_days as CD
+        was = out.p_sale.to_numpy(); out["p_sale"] = CD.corrected(out)
+        print(f"chances put right by value: mean {was.mean():.5f} to {out.p_sale.mean():.5f}, moved by {np.abs(out.p_sale / was - 1).median():.1%} for the middle home", flush=True)
     if second is not None and "NOTICE" in row_fams:       # homes named in a notice that the sale records do not hold
         import notice_signals as NS
         spec = Path(deploy_json).parent / ("notice_unseen_late.json" if label == "late" else "notice_unseen.json")
