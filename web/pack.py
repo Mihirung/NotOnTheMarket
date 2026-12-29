@@ -48,9 +48,9 @@ def main(site, maps, out):
     site, maps, out = map(Path, (site, maps, out)); jobs = []; out.mkdir(parents=True, exist_ok=True)
     for f in sorted(x for x in site.rglob("*") if x.is_file()):
         r = f.relative_to(site); top = r.parts[0]
-        if str(r) == "site_data.json" or top in ("pc", "h", "t", "p") or f.suffix == ".bin" or f.name in ("homes.json", "streets.json", "plots.json", "homes.html"):
+        if str(r) == "site_data.json" or top in ("pc", "h", "t", "p") or (f.suffix == ".bin" and top not in ("ride", "roads.bin", "pt.bin")) or f.name in ("homes.json", "streets.json", "plots.json", "homes.html"):
             continue                                           # built into the page; bundled below; the map's own
-        z = top == "areas" or r.parts[:2] == ("base", "sq"); jobs.append((f, out / (r.with_suffix(".bin") if z else r), z))
+        z = top == "areas" or r.parts[:2] == ("base", "sq") or str(r) == "places.json"; jobs.append((f, out / (r.with_suffix(".bin") if z else r), z))
     for f in sorted(maps.rglob("*")):
         if f.is_file():
             r = f.relative_to(maps); z = f.suffix == ".json" and f.name not in PLAIN; jobs.append((f, out / (r.with_suffix(".bin") if z else r), z))

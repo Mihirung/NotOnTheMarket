@@ -56,12 +56,13 @@ KM = [("now", "km_primary_good"), ("now", "km_secondary_good"), ("access", "km_r
 TO_LL = Transformer.from_crs(27700, 4326, always_xy=True)
 
 
-def labels():
-    """Every place name on the site's base map (OS Open Names): name, lat, lon, rank (1 city to 4 hamlet)."""
+def labels(both=False):
+    """Every place name on the site's base map (OS Open Names): name, lat, lon, rank (1 city to 4 hamlet). `both`: a place with a
+    name in two languages is listed under each."""
     rows = []
     for f in [SITE / "base/gb.json", *sorted((SITE / "base/sq").glob("*.json"))]:
         F = json.load(open(f)); o = F.get("o", [0, 0]); q = 10000
-        rows += [(t[0].split(" / ")[0], (o[1] + t[2]) / q, (o[0] + t[1]) / q, t[3]) for t in F.get("t", [])]
+        rows += [(n, (o[1] + t[2]) / q, (o[0] + t[1]) / q, t[3]) for t in F.get("t", []) for n in (t[0].split(" / ") if both else t[0].split(" / ")[:1])]
     L = pd.DataFrame(rows, columns=["name", "lat", "lon", "rank"]).sort_values("rank")
     return L[~L.assign(a=L.lat.round(2), o=L.lon.round(2)).duplicated(["name", "a", "o"])].reset_index(drop=True)
 

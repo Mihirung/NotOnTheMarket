@@ -24,6 +24,24 @@ The scripts find the session scratchpad themselves; set `QM_SCRATCH` to override
   folder "04 Incremental" (Drive connector `create_file`, `base64Content` set to that line,
   `disableConversionToGoogleType` true), then run `backup_incremental.py commit <stamp>`.
 
+## Travel times
+
+The weekly refresh writes the page's files from what these left in `research/data/travel/`. Rerun the bus part every few months
+(about 15 minutes) and the roads about once a year. Method and tests: `docs/11-travel-times.md`.
+
+```
+D=research/data/travel; export PYTHONPATH=research/src
+python research/src/road_net.py load density         # OS Open Roads (586 MB, https://api.os.uk/downloads/v1/products/OpenRoads/downloads) -> net.npz
+python research/src/jts_load.py                      # the government's own journey times
+python research/src/road_speeds.py $D/obs_car.npz $D/stations79.json      # speeds, and the test
+python research/src/road_core.py && python research/src/road_core.py check
+python research/src/transit_load.py bus south_west wales london south_east east_anglia east_midlands west_midlands north_east yorkshire north_west
+python research/src/rail_stopgap.py $D/obs_pt.npz $D/stations79.json      # until morning_rail.npz is there
+python research/src/transit_times.py                 # 6 to 10 minutes on 4 cores
+python research/src/transit_test.py $D/city.npz $D/cities.json
+node web/check_travel.js research/outputs/site5_live # the search in the real page, on known journeys
+```
+
 ## Recovery on a new machine
 
 1. `apt-get install -y zstd`; `pip install --break-system-packages -r research/requirements.txt`

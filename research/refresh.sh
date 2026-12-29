@@ -87,6 +87,10 @@ step "export the site"
 run python research/src/export_site_v5.py export $CACHE research/data/geo_postcode.parquet \
     research/outputs/national research/outputs/lab research/outputs/site5
 run python research/src/export_travel.py research/outputs/site5
+# travel times: the road network (road_net, road_speeds, road_core) and the timetables (transit_load, transit_times) are read by
+# hand, see research/ops/README.md; the files the page needs are written here from what they left
+run python research/src/export_roads.py research/outputs/site5
+run python research/src/export_transit.py research/outputs/site5
 # the homes map (web/homes.html): each home's address, then its data. The streets (export_streets.py)
 # and plot boundaries (export_plots.py) change rarely and are made by hand, into the same folder.
 step "homes map"

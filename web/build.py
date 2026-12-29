@@ -11,7 +11,7 @@ data = Path(sys.argv[1]) if len(sys.argv) > 1 else here / "demo_v4.json"
 template = Path(sys.argv[2]) if len(sys.argv) > 2 else here / "template.html"
 out = Path(sys.argv[3]) if len(sys.argv) > 3 else here / "index.html"
 
-html = template.read_text()
+html = template.read_text().replace("/*TRAVEL*/", (here / "travel.js").read_text(), 1)
 payload = data.read_text().replace("</", "<\\/")
 html, n = re.subn(r"const DATA = .*?;\n", lambda m: "const DATA = " + payload + ";\n", html, count=1, flags=re.S)
 assert n == 1, "data marker not found in template"

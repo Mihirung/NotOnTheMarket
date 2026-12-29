@@ -4,9 +4,11 @@ other files (research/outputs/site5):
   stations.json   every railway, underground, metro and tram station in
                   England and Wales: [name, lat, lon, kind] (NaPTAN access
                   areas; kind 1 rail, 2 underground, metro or tram)
-  places.json     names a person might type: every station, every local
-                  authority (at the centre of its homes), every postcode
-                  district (e.g. "BA2") and sector (e.g. "BA2 4")
+  places.json     names a person might type: every city, town and village
+                  (OS Open Names, the largest first, with its postcode
+                  district where several share a name), every station, local
+                  authority (at the centre of its homes), postcode district
+                  (e.g. "BA2") and sector (e.g. "BA2 4")
   pc/<AREA>.json  every postcode in the postcode area and its position
                   (fetched only when someone types a postcode there)
   nation.json     each sector's row gains its nearest station and how far
@@ -34,6 +36,19 @@ def stations():
     return n[["name", "Latitude", "Longitude", "kind"]].reset_index(drop=True)
 
 
+ALSO = {"Kingston upon Hull": "Hull", "Newcastle upon Tyne": "Newcastle", "Brighton and Hove": "Brighton", "Stoke-on-Trent": "Stoke", "City of London": "The City"}
+
+
+def towns(g):
+    """Every city, town and village, the ones with most homes around them first."""
+    from export_homes import labels
+    L = labels(both=True); k = np.cos(np.radians(52.5)); t = cKDTree(np.column_stack([g.lat, g.lon * k])); xy = np.column_stack([L.lat, L.lon * k])
+    L["size"] = t.query_ball_point(xy, 3 / 111.2, return_length=True, workers=4) * np.where(L["rank"] == 1, 4, 1); L["near"] = g.district.to_numpy()[t.query(xy)[1]]      # a city before a village in its suburbs
+    L = L[L["size"] > 0].sort_values(["rank", "size"], ascending=[True, False]).drop_duplicates(["name", "near"]); L = L.sort_values("size", ascending=False); twice = L.name.duplicated(keep=False)
+    out = [[f"{n} ({d})" if w else n, round(a, 5), round(o, 5)] for n, d, w, a, o in zip(L.name, L.near, twice, L.lat, L.lon)]; at = {r[0]: r for r in out}
+    return [[b, *at[a][1:]] for a, b in ALSO.items() if a in at] + out
+
+
 def main(site):
     site = Path(site)
     st = stations()
@@ -55,7 +70,7 @@ def main(site):
         json.dump(d, open(site / "pc" / f"{a}.json", "w"), separators=(",", ":"))
     print(f"postcode positions for {g.area.isin(areas).sum():,} postcodes in {len(areas)} areas")
 
-    places = [[r.name + (" station" if r.kind == 1 else " (underground, metro or tram)"), round(r.Latitude, 5),
+    places = towns(g) + [[r.name + (" station" if r.kind == 1 else " (underground, metro or tram)"), round(r.Latitude, 5),
                round(r.Longitude, 5)] for r in st.itertuples()]
     for col in ("district", "sector"):
         c = g.groupby(col)[["lat", "lon"]].mean().round(5)
