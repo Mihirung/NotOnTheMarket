@@ -329,7 +329,7 @@ def test():
                    "plot": {"homes": len(g), "typical_miss": round(float(e.median()), 4), "within_20": round(float((e < .2).mean()), 4), "within_33": round(float((e < .33).mean()), 4),
                             **{f"at_{t}": {"true": round(float((g.true >= np.log(t)).mean()), 4), **{n: [round(float((g.true >= np.log(t))[g[v] >= np.log(t)].mean()), 3), round(float((g[v] >= np.log(t))[g.true >= np.log(t)].mean()), 3)] for n, v in (("likely", "plot"), ("possible", "plot_hi"))}} for t in (1000, 2000, 4000)}}}
         say(name, json.dumps(R[name]))
-    z["off"] = truth; f = learn(z, u, c, np.flatnonzero(ask)); f.save_model(str(MODEL)); json.dump({**R, "learned_from": int(ask.sum()), "right": RIGHT}, open(REPORT, "w"), indent=1); say("model saved")
+    z["off"] = truth; f = learn(z, u, c, np.flatnonzero(ask)); f.save_model(str(MODEL)); large = json.load(open(REPORT)).get("large_plots") if REPORT.exists() else None; json.dump({**R, "learned_from": int(ask.sum()), "right": RIGHT, **({"large_plots": large} if large else {})}, open(REPORT, "w"), indent=1); say("model saved")
 
 
 def large():
