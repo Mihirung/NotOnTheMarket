@@ -127,6 +127,7 @@ class Plans:
         self.sec_ev = np.sort(self.pc_sec[pi[dev]].astype(np.int64) * M + a.s.to_numpy()[dev])
 
         # the homes' own applications, in lodging order
+        assert a.key.dtype.kind != "f", "home keys read as decimals are rounded and match nothing: make applications.parquet again"
         on = a.on_sale_record.fillna(False).to_numpy() & a.key.notna().to_numpy()
         h = a[on].copy(); h["key"] = h.key.astype("int64")
         hi = np.searchsorted(self.homes, h.key.to_numpy())

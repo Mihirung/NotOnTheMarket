@@ -54,6 +54,7 @@ def columns():
         z = np.load(PANEL / f"chance_{w}.npz"); r, t0 = owned(tx, w)
         assert len(r) == len(z["price"]) and (tx.price.to_numpy()[r].astype("float32") == z["price"]).all(), f"{w}: the homes are not those chance_days.py scored"
         X = pl.features(tx.key.to_numpy()[r], tx.postcode.iloc[r].astype(str).to_numpy(), tx.ym.to_numpy()[r], np.full(len(r), t0)); c = X[:, PS.COLS.index("covered")] > 0
+        assert np.nanmean(X[c][:, 0] > 0) > .03, f"{w}: hardly any home has an application since it was bought, so the link is broken"
         np.savez(PANEL / f"plan_{w}.npz", at=np.flatnonzero(c), X=X[c][:, [PS.COLS.index(k) for k in PLAN]]); print(w, f"{c.mean():.1%} of {len(r):,} homes covered; with an application since buying {np.nanmean(X[c][:, 0] > 0):.1%}", flush=True)
     json.dump({"councils": PS.complete_councils()}, open(PANEL / "plan_days.json", "w"))
 

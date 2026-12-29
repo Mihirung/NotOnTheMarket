@@ -220,7 +220,9 @@ def main():
     KNOWN = np.unique(pq.read_table(live if live.exists() else "research/data/transactions.parquet", columns=["key"])["key"].to_numpy())
     files, seen_name, seen_place, n, by, states, main_job = raw_files(), set(), set(), 0, {}, {}, {}
     new = OUT.with_suffix(".new.parquet")
-    with pq.ParquetWriter(new, SCHEMA) as w, get_context("fork").Pool(4) as pool:
+    # pandas' own notes go in the file: without them it reads the home keys, which have blanks, as decimals and rounds them
+    notes = pa.Table.from_pandas(SCHEMA.empty_table().to_pandas().astype({"key": "Int64"}), schema=SCHEMA, preserve_index=False).schema
+    with pq.ParquetWriter(new, notes) as w, get_context("fork").Pool(4) as pool:
         for k, got in enumerate(pool.imap(tidy, files, chunksize=4)):
             if got is None:
                 continue
@@ -243,6 +245,8 @@ def main():
                     d[v] = d.get(v, 0) + 1
             if k % 500 == 0:
                 print(f"  {k:,} of {len(files):,} pages, {n:,} applications", flush=True)
+    back = pd.read_parquet(new, columns=["key", "on_sale_record"]); k = back.key[back.on_sale_record].to_numpy()
+    assert str(back.key.dtype) == "Int64" and np.isin(k.astype("int64"), KNOWN).all(), "the home keys did not survive being written"
     new.replace(OUT)
     print(f"{n:,} applications from {len(by)} council areas", flush=True)
     print(pd.DataFrame([(a, c[0], round(c[1] / c[0], 3), round(c[2] / c[0], 3)) for a, c in sorted(by.items())],
