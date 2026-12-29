@@ -18,11 +18,13 @@ The scripts find the session scratchpad themselves; set `QM_SCRATCH` to override
   contact is set: one line, a company website or address, in `research/data/gazette/contact.txt`
   (git-ignored) or `GAZETTE_CONTACT`. A refused or interrupted night leaves no gap: the next read
   starts a week before the last complete one.
-- `backup_incremental.py pack`: packs files under `research/data/{planning,gazette,
-  gazette_bankruptcy,epc}` and the scratchpad that changed since the last backup into 7 MB
-  pieces and prints one `sha256:<hex>:<path>` line per piece. Upload each piece to the Drive
-  folder "04 Incremental" (Drive connector `create_file`, `base64Content` set to that line,
-  `disableConversionToGoogleType` true), then run `backup_incremental.py commit <stamp>`.
+- `backup_incremental.py`: covers everything the project has made: `research/data`, `research/outputs`, the scratchpad's own
+  files and the folders named in `SCRATCH_DIRS`. (Until 29 December 2026 it covered only planning, notices and certificates.) What it leaves
+  out is public or made again in minutes, listed in `SKIP`. `status` says what is not on Drive yet; `pack` writes 7 MB pieces, the most the
+  Drive connector takes, and `pieces.txt` with one `sha256:<hex>:<path>` line each. Upload each to the Drive folder "04 Incremental"
+  (`create_file`, `base64Content` set to that line, `disableConversionToGoogleType` true); above about 40 pieces, share them
+  among helpers. Then list the folder with `search_files` and run `verify <stamp> <saved listing>`, and only then `commit <stamp>`.
+  The planning, notice and scratchpad files go every night; the outputs after each weekly refresh.
 
 ## Travel times
 
@@ -54,7 +56,8 @@ node web/check_travel.js research/outputs/site5_live # the search in the real pa
    Ten parallel helpers restored all 36 GB in about 15 minutes on 24 December 2026.
 4. Apply the incrementals in "04 Incremental" in date order:
    `cat incr_<stamp>.tar.zst.* | zstd -dc | tar -x -C /home/user/NotOnTheMarket`, then move
-   the extracted `scratchpad/` files to the session scratchpad.
+   the extracted `scratchpad/` files to the session scratchpad. Run `web/pack.py` for `site5_live` and `planning_link.py`
+   for `applications.parquet`, which are not in the backup.
 5. Fetch the ONS UPRN Directory again (public, not in the backup) and run
    `src/onsud_extract.py`; copy the LAD names file from its `Documents/` folder to
    `data/onsud/lad_names.csv`.
