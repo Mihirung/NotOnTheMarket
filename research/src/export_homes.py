@@ -3,18 +3,19 @@
 Reads the live scores (export_site_v5.py live), home_uprn.py's answer to which property each home is, and the
 house-by-house and neighbourhood tables, and writes to a folder git ignores:
 
-  h/<AREA>.json     one record per postcode: [postcode, lat, lon, [place...], [home...], [own...], [lines, homes]]
-                      place: view and light flags (most homes there), clean-air step, open-space step, crime quarter,
+  h/<AREA>.json     one object of columns, which packs a third smaller than a record a home:
+                      by postcode: pc; a, o (lat and lon x100,000, each as the step from the one before); n (homes there);
+                             f, twelve columns: view and light flags (most homes there), clean-air step, open-space step, crime quarter,
                              then km x10 to a good primary, good secondary, station, park, pub, GP and water,
-                             then the share of the sector's homes sold in the past five years (%)
-                      home (11 each, likeliest first): chance x1000, type, predicted price GBP k (price_model.py), year bought, price paid GBP k,
-                             energy certificate since bought (0 no, 1 on this home, 2 one here that is probably its own),
-                             the likely range: per cent below and per cent above the predicted price,
-                             floor area m2, plot m2 (home_size.py; below zero where it is an estimate, 0 where there is none), and
-                             for an estimated plot how many per cent bigger one in five would be
-                      own (4 each): which home, lat and lon from the postcode's (1e-5 degree), its own flags
-                      lines, homes: the streets and towns used there, then each home's number or name in the order above, joined by
+                             then the share of the sector's homes sold in the past five years (%);
+                             L and H: the streets and towns used there, then each home's number or name in the order below, joined by
                              "~", with "1|" first where it is not on the first line (home_address.py)
+                      by home, likeliest first in each postcode: h, nine columns: chance x1000, type, predicted price GBP k
+                             (price_model.py), year bought, price paid GBP k, energy certificate since bought (0 no, 1 on this home,
+                             2 one here that is probably its own), floor area m2, plot m2 (home_size.py; below zero where it is an
+                             estimate, 0 where there is none), and for an estimated plot how many per cent bigger one in five would be;
+                             own: a string, 1 where the home is on its own house
+                      by home on its own house: la, lo (from the postcode's, in 1e-5 degree) and of, its own flags
   districts.json    counts by filter band for each postcode district, for the zoomed-out map
   sample.json       a weighted sample of homes with everything above, for zoomed-out counts of the other filters
   homes.json        areas with their boxes, the cut-offs and the dates;   towns.json   names for the search box
@@ -39,6 +40,7 @@ from pyproj import Transformer
 from scipy.spatial import cKDTree
 
 import home_address
+import home_place
 import home_size
 
 CACHE = Path("research/outputs/site5_cache")
@@ -109,6 +111,10 @@ def dump(path, rows):
     path.write_text("[\n" + ",\n".join(json.dumps(r, separators=(",", ":"), ensure_ascii=False) for r in rows) + "\n]\n")
 
 
+def dump_columns(path, d):
+    path.write_text("{" + ",\n".join(json.dumps(k) + ":" + json.dumps(v, separators=(",", ":"), ensure_ascii=False) for k, v in d.items()) + "}\n")
+
+
 def main(out):
     out = Path(out).resolve()
     if Path.cwd().resolve() in out.parents:                           # home-level data: only where git will not pick it up
@@ -119,10 +125,9 @@ def main(out):
     own = pd.read_parquet(CACHE / "home_uprn.parquet"); assert len(own) == len(s), "run home_uprn.py again: the scores have changed"
     s["uprn"], s["how"], s["z"], s["key"] = own.uprn.to_numpy(), own.how.to_numpy(), own.cert24.to_numpy(), own.key.to_numpy(); del own
     pr = pd.read_parquet(CACHE / "price.parquet"); assert len(pr) == len(s) and (pr.key.to_numpy() == s.key.to_numpy()).all(), "run price_model.py price again: the scores have changed"
-    s["est_value"], s["lo_"], s["hi_"] = pr.price.to_numpy(), pr.below.to_numpy(), pr.above.to_numpy(); del pr
+    s["est_value"] = pr.price.to_numpy(); del pr
     z = pd.read_parquet(CACHE / "home_size.parquet"); assert len(z) == len(s) and (z.key.to_numpy() == s.key.to_numpy()).all(), "run home_size.py again: the scores have changed"
     s["m2"], s["plot"], s["plot_hi"], s["m2_how"], s["plot_how"] = (z[c].to_numpy() for c in ("m2", "plot", "plot_hi", "m2_how", "plot_how")); del z
-    s.loc[(s.how == 2) & (s.ptype == "F"), "uprn"] = -1                # matched flats are right less often: left at the postcode
     s = s[~s.notice & ~s.unseen]
     cut, mean, n_all, known = float(np.quantile(s.p_sale, .75)), float(s.p_sale.mean()), len(s), float((s.uprn >= 0).mean())
     # how often homes change hands: the share of each postcode sector's homes bought in the past five years
@@ -156,7 +161,7 @@ def main(out):
     both = P.index.intersection(Q.index); both = both[s.how[both] == 2]; same = np.hypot(P.x[both] - Q.x[both], P.y[both] - Q.y[both]) <= 2
     when_ = pd.cut(live["year"] - s.tenure[both], [2000, 2014, 2019, 2023, 2030]); print(f"by property number {len(P):,}, by planning record {len(Q):,}; matched homes also in planning {len(both):,}, same house {same.mean():.1%};",
           "by year bought", same.groupby(when_, observed=True).agg(["mean", "size"]).round(3).to_dict("index"))
-    P = pd.concat([P[["x", "y"]].drop(both[~same]), Q.loc[Q.index.difference(P.index), ["x", "y"]]])      # where they disagree, neither
+    s.loc[both[~same], "uprn"] = -1; P = pd.concat([P[["x", "y"]].drop(both[~same]), Q.loc[Q.index.difference(P.index), ["x", "y"]]])      # where they disagree, neither
     P = P[~P.duplicated(keep=False)]
     s["x"], s["y_"] = P.x.reindex(s.index), P.y.reindex(s.index)
     q = Q.uprn.reindex(P.index.difference(both).intersection(Q.index)); q = q[s.how[q.index] == 0].astype("int64"); a, b = home_size.measured(q.to_numpy())      # placed by planning alone: its own sizes
@@ -190,18 +195,18 @@ def main(out):
         s.loc[o.index, "own"] = np.nan_to_num(own, nan=-1).astype(int)
     s["no"], s["line"] = home_address.find(s.key.to_numpy()); print(f"with an address {(s.no != '').mean():.2%}")
     gone = s.own < 0; s.loc[gone, ["la", "lo"]] = np.nan
-    for c, how in (("m2", "m2_how"), ("plot", "plot_how")):           # measured only where the home is on its own house
-        mine = ~gone & (s[how] == 1); s[c[0] + "_"] = np.where(mine, tidy(s[c], False), -tidy(s[c], True))
-    s["up"] = np.where((s.p_ < 0) & (s["plot"] > 0), np.clip(np.round((s.plot_hi / s["plot"].clip(lower=1) - 1) * 20) * 5, 0, 990), 0).astype(int); COL = ["c", "t", "v", "y", "k", "z", "lo_", "hi_", "m_", "p_", "up"]
+    for c, how in (("m2", "m2_how"), ("plot", "plot_how")):           # measured only where the home is on its own house, or is a flat we know (flats share a point, so most have no pin)
+        mine = (~gone | (s.ptype == "F") & (s.uprn >= 0)) & (s[how] == 1); s[c[0] + "_"] = np.where(mine, tidy(s[c], False), -tidy(s[c], True))
+    s["up"] = np.where((s.p_ < 0) & (s["plot"] > 0), np.clip(np.round((s.plot_hi / s["plot"].clip(lower=1) - 1) * 20) * 5, 0, 990), 0).astype(int); COL = ["c", "t", "v", "y", "k", "z", "m_", "p_", "up"]
     for a, x in s.groupby("area"):
-        rows = []; pcs = x.postcode.to_numpy(); st = np.flatnonzero(np.r_[True, pcs[1:] != pcs[:-1]]); vals = x[COL].to_numpy(int)
-        g = G.loc[pcs[st]]; pv = g[place].to_numpy(int); most, turn, la, lo, ow = (x[c].to_numpy() for c in ("most", "turn", "la", "lo", "own")); gl, go = g.lat.to_numpy(), g.lon.to_numpy(); num, line = x.no.to_numpy(), x.line.to_numpy()
-        for i, b in enumerate(np.r_[st[1:], len(x)]):
-            q = st[i]; e = np.flatnonzero(ow[q:b] >= 0); A, O = round(float(gl[i]), 5), round(float(go[i]), 5)
-            mine = [v for j in e for v in (int(j), int(round((la[q + j] - A) * 1e5)), int(round((lo[q + j] - O) * 1e5)), int(ow[q + j]))]
-            ln = line[q:b]; lines = [v for v, _ in Counter(ln.tolist()).most_common()]; no = "~".join(v if w == lines[0] else f"{lines.index(w)}|{v}" for v, w in zip(num[q:b], ln))
-            rows.append([pcs[q], A, O, [int(most[q]), *pv[i].tolist(), int(turn[q])], vals[q:b].ravel().tolist(), mine, [lines, no]])
-        dump(out / "h" / f"{a}.json", rows)
+        pcs = x.postcode.to_numpy(); st = np.flatnonzero(np.r_[True, pcs[1:] != pcs[:-1]]); g = G.loc[pcs[st]]; n = np.diff(np.r_[st, len(x)]); here = np.repeat(np.arange(len(st)), n); num, line = x.no.to_numpy(), x.line.to_numpy()
+        A, O = np.round(g.lat.to_numpy() * 1e5).astype(int), np.round(g.lon.to_numpy() * 1e5).astype(int); o = np.flatnonzero(x.own.to_numpy() >= 0); L_, H_ = [], []
+        for q, b in zip(st, st + n):
+            ln = line[q:b]; lines = [v for v, _ in Counter(ln.tolist()).most_common()]; L_.append(lines); H_.append("~".join(v if w == lines[0] else f"{lines.index(w)}|{v}" for v, w in zip(num[q:b], ln)))
+        dump_columns(out / "h" / f"{a}.json", {"pc": pcs[st].tolist(), "a": np.diff(A, prepend=0).tolist(), "o": np.diff(O, prepend=0).tolist(), "n": n.tolist(),
+                                               "f": [x.most.to_numpy()[st].tolist(), *(g[c].to_numpy(int).tolist() for c in place), x.turn.to_numpy()[st].tolist()], "h": [x[c].to_numpy(int).tolist() for c in COL],
+                                               "own": "".join(np.where(x.own.to_numpy() >= 0, "1", "0")), "la": np.round(x.la.to_numpy()[o] * 1e5 - A[here[o]]).astype(int).tolist(), "lo": np.round(x.lo.to_numpy()[o] * 1e5 - O[here[o]]).astype(int).tolist(),
+                                               "of": x.own.to_numpy()[o].astype(int).tolist(), "L": L_, "H": H_})
         boxes.append([a, *[round(float(v), 4) for v in (g.lat.min(), g.lon.min(), g.lat.max(), g.lon.max())], len(x)])
 
     s = s.join(G[["lat", "lon", *place]], on="postcode")
@@ -224,8 +229,9 @@ def main(out):
     k["d"] = k.district.map({d: i for i, d in enumerate(dist)}); k["a"], k["o"] = (k.lat * 1000).round().astype(int), (k.lon * 1000).round().astype(int)
     cols = ["d", "a", "o", "w", "most", *place, "turn", "c", "t", "v", "y", "k", "z", "own", "m_", "p_", "up"]
     dump(out / "sample.json", k[cols].astype(int).to_numpy().tolist())
+    R = json.load(open(home_place.REPORT)); T = R["shared_out"]
     meta = {"homes": len(s), "scored": n_all, "cut": round(cut, 4), "mean": round(mean, 4), "year": now, "scored_on": live["scored_on"], "sales_to": live["sales_to"], "notices_to": live["notices_to"],
-            "exact": int((s.own >= 0).sum()), "price": json.load(open("research/outputs/lab/price.json"))["page"], "size": {k: {q: v["nothing_known"][q] for q in ("typical_miss", "within_20", "homes")} for k, v in json.load(open(home_size.REPORT)).items() if k != "map"},
+            "exact": int((s.own >= 0).sum()), "price": json.load(open("research/outputs/lab/price.json"))["page"], "placed": {"homes": T["homes"], "right": T["placed_right"], "plot": T["plot"]["within_20"], "plots": T["plot"]["homes"], "floor": T["floor"]["within_20"], "acre": R["large_plots"]["at_4000"]},
             "sized": {"floor": int((s.m_ > 0).sum()), "plot": int((s.p_ > 0).sum()), "no_floor": int((s.m_ == 0).sum()), "no_plot": int(((s.p_ == 0) & (s.ptype != "F")).sum())}, "fast": fast, "by_chance": np.bincount(np.searchsorted(CHANCE, s.c, "right") - 1, minlength=len(CHANCE)).tolist(), "areas": boxes}
     json.dump(meta, open(out / "homes.json", "w"), separators=(",", ":"))
     print({k: v for k, v in meta.items() if k != "areas"}); print(f"property known: {known:.1%} of all homes, {(s.uprn >= 0).mean():.1%} of these; on their own house {(s.own >= 0).mean():.1%}; by type",

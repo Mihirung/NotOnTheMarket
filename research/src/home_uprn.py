@@ -1,38 +1,32 @@
 """Which property (UPRN) each scored home is, and how sure we are.
 
-The sale records name a home by its address and the maps by its UPRN, and no address may be used to join them. So:
-
   1. The Land Registry's own answer, where it has published one (official_uprn.py).
-  2. Otherwise a scored match. A home needs an energy certificate before it is sold, so the candidates are the
-     properties of its kind in its postcode with a sale certificate in the run-up to the purchase. A small model
-     weighs the evidence for each (how long before the sale, how many others there are, other sales that could explain
-     the certificate, whether the price fits the floor area). It learns from the homes in step 1, and only matches
-     as sure as the cut-off are kept: those are right nine times in ten on homes it has not seen.
-
-Before this, epc_signals.py's rule (exactly one candidate) was taken as the answer; the official lookup shows it is
-right 65% of the time, which is good enough for a ranking signal but not for putting a home on a house.
+  2. Otherwise home_place.py's: the property the numbering of the street, the certificates and the price point to, kept
+     where answers that sure are right nine times in ten. Its use of addresses is licensed for this private prototype only.
 
 Writes research/outputs/site5_cache/home_uprn.parquet, row for row with scored_all.parquet: uprn (-1 not known),
-how (0 none, 1 official, 2 matched), cert24 (a sale certificate since the home was bought and no sale after it: 1 on
+how (0 none, 1 official, 2 placed), cert24 (a sale certificate since the home was bought and no sale after it: 1 on
 the home itself, 2 one in the postcode that is probably this home's), key (build_dataset.py's property key).
 
-Usage: PYTHONPATH=research/src python research/src/home_uprn.py      (about five minutes; most of the machine's memory)
+Match is the evidence that ties a purchase to a certificate lodged in the run-up to it, which match_asof.py learns from and
+price_model.py uses to find the floor area a price was paid for.
+
+Usage: PYTHONPATH=research/src python research/src/home_uprn.py      (after home_place.py place; about four minutes)
 """
 import glob
 import json
 from pathlib import Path
 
-import lightgbm as lgb
 import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
+import home_place
 import panel2 as P2
 from epc_signals import COLS, Epc
 
 CACHE = Path("research/outputs/site5_cache")
-REPORT = Path("research/outputs/lab/home_match.json")
-M, RIGHT = 100_000, .90
+M = 100_000
 COL = ["lag", "nd", "certs", "cands", "rank", "known", "uprns", "kind", "new", "sales_between", "sales_after", "same_month", "sales5", "gap2",
        "m2", "rooms", "off", "off_rank", "off_best", "off_signed"]
 
@@ -68,18 +62,6 @@ class Match:
         return D
 
 
-def fit(m, rows, truth):
-    """Trained on the official answers; the cut-off is where matches on homes left out of training are right RIGHT of the time."""
-    D = m.pairs(rows); D["y"] = D.u.to_numpy() == truth[D.i.to_numpy()]; X = D[COL].astype("float32"); f = D.i.to_numpy() % 5; p = np.zeros(len(D))
-    par = dict(objective="binary", learning_rate=.06, num_leaves=31, min_data_in_leaf=200, verbose=-1, num_threads=4)
-    for k in range(5):
-        p[f == k] = lgb.train(par, lgb.Dataset(X[f != k], D.y[f != k]), 200).predict(X[f == k])
-    b = D.assign(p=p).sort_values("p", ascending=False).drop_duplicates("i"); b["right"] = b.y.expanding().mean(); ok = b[b.right >= RIGHT]
-    rep = {"homes": len(rows), "with_candidates": int(b.shape[0]), "target": RIGHT, "cut": round(float(ok.p.min()), 4), "share_kept": round(len(ok) / len(rows), 4), "right_at_cut": round(float(ok.y.mean()), 4),
-           "by_type": {t: round(float(v), 3) for t, v in ok.groupby("kind").y.mean().items()}}
-    return lgb.train(par, lgb.Dataset(X, D.y), 200), rep
-
-
 def main():
     when = json.load(open(CACHE / "live.json")); year = when["year"]; P2.set_last_year(year - 1)
     panel = P2.Panel("research/data/live/transactions.parquet", shift=when["shift"], late={int(k): v for k, v in when["late"].items()}, fill_new=bool(when.get("fill_new")))
@@ -91,20 +73,14 @@ def main():
     for a in range(0, n, 1_000_000):
         F = E.features(s[a:a + 1_000_000], np.full(min(1_000_000, n - a), year, "int32")); cert[a:a + len(F)] = np.where(np.nan_to_num(F[:, i12]) > .5, 2, 0)
     off = pd.read_parquet("research/data/uprn/official.parquet").set_index("key").uprn; t = off.reindex(key[:n]).fillna(-1).to_numpy("int64"); known = t >= 0
-    m = Match(panel, E); model, rep = fit(m, s[known], t[known]); print(json.dumps(rep))
-    top = base.p_sale.to_numpy()[:n] >= np.quantile(base.p_sale.to_numpy()[:n], .7)          # only the homes the map can show
-    rows = np.nonzero(top & ~known & (panel.year[s] * 12 >= E.began - 12))[0]
-    for a in range(0, len(rows), 1_000_000):
-        r = rows[a:a + 1_000_000]; D = m.pairs(s[r])
-        if len(D):
-            D["p"] = model.predict(D[COL].astype("float32"), num_threads=4); D = D[D.p >= rep["cut"]].sort_values("p", ascending=False).drop_duplicates("i"); uprn[r[D.i.to_numpy()]] = D.u.to_numpy(); how[r[D.i.to_numpy()]] = 2
-    uprn[:n][known], how[:n][known] = t[known], 1
-    twice = pd.Series(uprn).duplicated(keep=False).to_numpy() & (how == 2); uprn[twice], how[twice] = -1, 0      # one property cannot be two homes
+    q = pd.read_parquet(CACHE / "home_place.parquet", columns=["key", "uprn", "p", "kind"]).set_index("key").reindex(key[:n]); cut = {int(k): v["cut"] for k, v in json.load(open(home_place.REPORT))["shared_out"]["kinds"].items()}
+    sure = ~known & (q.p.to_numpy() >= q.kind.map(cut).to_numpy()); uprn[:n][sure], how[:n][sure] = q.uprn.to_numpy()[sure].astype("int64"), 2; uprn[:n][known], how[:n][known] = t[known], 1
+    twice = (uprn >= 0) & pd.Series(uprn).duplicated(keep=False).to_numpy() & (how == 2); uprn[twice], how[twice] = -1, 0      # one property cannot be two homes
     # a sale certificate on the home itself since it was bought
     t0 = year * 12; h = np.nonzero(how[:n] > 0)[0]; k = E.c_k == 0; c = pd.DataFrame({"u": E.c_u[k], "m": E.c_ym[k]}); c = c[(c.m >= t0 - 24) & (c.m < t0) & c.u.isin(uprn[h])].groupby("u").m.max()
     last = c.reindex(uprn[h]).fillna(0).to_numpy(); cert[h] = np.where(last > E.ym[s[h]], 1, 0)
-    pd.DataFrame({"uprn": uprn, "how": how, "cert24": cert, "key": key}).to_parquet(CACHE / "home_uprn.parquet", index=False); json.dump(rep, open(REPORT, "w"), indent=1)
-    print(f"{n:,} scored homes: official {int((how == 1).sum()):,}, matched {int((how == 2).sum()):,} of {len(rows):,} tried; certificates {np.bincount(cert, minlength=3).tolist()}")
+    pd.DataFrame({"uprn": uprn, "how": how, "cert24": cert, "key": key}).to_parquet(CACHE / "home_uprn.parquet", index=False)
+    print(f"{n:,} scored homes: official {int((how == 1).sum()):,}, placed {int((how == 2).sum()):,}, given up because two homes claimed one {int(twice.sum()):,}; certificates {np.bincount(cert, minlength=3).tolist()}")
 
 
 if __name__ == "__main__":

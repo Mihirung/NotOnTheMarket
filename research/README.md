@@ -365,10 +365,23 @@ python research/src/price_model.py fit        # the model that is used
 python research/src/price_model.py price      # prices every owned home, after home_uprn.py
 ```
 
+`home_place.py` works out which property each home is. The sale records name a home by its address, everything else by its
+property number, and no open register joins them. But councils numbered their properties street by street, so a home's
+neighbours say where it must fall. Tested on homes the Land Registry has named itself, in postcode sectors left out, it puts
+68% of homes on their own property at 90% right; certificates alone managed 7% (`outputs/lab/home_place.json`). It reads
+Price Paid addresses, whose licence covers personal, non-commercial use and showing price information: anything more needs
+Royal Mail's permission first.
+
+```bash
+python research/src/home_place.py build      # addresses in street order, properties in number order (refresh.sh, when there are new sales)
+python research/src/home_place.py test       # the test, then the model that is used; then: large, the test for big plots
+python research/src/home_place.py place      # every address (refresh.sh, when there are new sales)
+```
+
 Every home also carries its floor area and plot (`home_size.py`). Floor areas come from energy certificates and plots from
 the Land Registry's registered outlines, measured once for all 318 councils. A home we can place on its own house shows its
-own figures; the rest are estimates, tested on homes with a known answer and marked "about" on the map
-(`outputs/lab/home_size.json`).
+own figures. One narrowed to a few properties takes its sizes from those, each counted by how likely it is; the rest are
+estimates from homes like it nearby. Both are marked "about" on the map (`outputs/lab/home_size.json`).
 
 ```
 python research/src/plot_area.py research/src/inspire_councils.json    # the plot under every address, council by council; by hand, about once a year

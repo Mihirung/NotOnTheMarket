@@ -21,12 +21,15 @@ Writes research/outputs/site5_cache/home_place.parquet, one row an address: key,
 its chance), plot and plot_hi (log m2: the even-chance size, and the size one in five would be above), area (log floor
 area), known_plot and known_area (the share of the chance on properties whose size is known), kind (0 numbered house,
 1 named house, 2 flat); and research/outputs/lab/home_place.json, the test, with the cut-off for each kind.
+home_uprn.py puts homes on their property from it, and home_size.py takes the sizes.
 
     python research/src/home_place.py build     addresses in street order, properties in number order      (5 minutes)
     python research/src/home_place.py test      tests on a tenth of the country, then fits the model       (6 minutes)
+    python research/src/home_place.py large     the same test for big plots, on the whole country          (3 minutes)
     python research/src/home_place.py place     every address                                             (30 minutes)
 
-Run again only when there are new sales. Usage: PYTHONPATH=research/src, after price_model.py owners and plot_area.py.
+refresh.sh runs build and place when there are new sales; test and large are by hand, about once a year.
+Usage: PYTHONPATH=research/src, after home_address.py, price_model.py owners and plot_area.py.
 """
 import glob
 import json
@@ -45,13 +48,14 @@ import pyarrow.parquet as pq
 
 CACHE = Path("research/outputs/site5_cache")
 WORK = CACHE / "place"
-MODEL, REPORT = CACHE / "model_place.txt", Path("research/outputs/lab/home_place.json")
+MODEL, REPORT = Path("research/outputs/lab/home_place.txt"), Path("research/outputs/lab/home_place.json")
 RIGHT = .90                                                                        # a home counts as placed where answers this sure are right nine times in ten
 T_TEST = 360                                                                       # January 2025, in months from January 1995: the evidence the model learns from
 NEAR, WIDE = 8, 40                                                                 # how many house numbers away a neighbour may be
 MOST = 400                                                                         # postcodes with more properties than this are left out
 PAR = dict(objective="binary", learning_rate=.12, num_leaves=63, min_data_in_leaf=200, verbose=-1, num_threads=4, feature_fraction=.7, max_bin=127)
 ROUNDS = 120
+KNOWN = .5                                                                         # a size is drawn from the likely properties where at least this share of the chance falls on ones whose size we know
 NB = 4 * 2 * 3 + 14
 NAMES = [f"{e}_{s}_{w}" for s in ("up1", "up2", "dn1", "dn2") for w in ("near", "wide") for e in ("exist", "cert", "off")] + [
     "cert", "kind", "off_gap", "off_gap_step", "mono_off", "mono_cert", "claimed", "rank_u", "rank_a", "n_u", "n_a", "n_anch", "block", "near_named",
@@ -298,6 +302,11 @@ def learn(z, u, c, rows):
     X, q, j, _ = table(rows, z, u, c, T_TEST); return lgb.train(PAR, lgb.Dataset(X, u["u"][j] == z["off"][rows][q], feature_name=NAMES, free_raw_data=True), ROUNDS)
 
 
+def miss(d, v, w):
+    """How near the sizes drawn from a home's likeliest properties come, for homes we could not place."""
+    e = np.abs(np.exp(d[v] - d[w]) - 1).dropna(); return {"homes": len(e), "typical_miss": round(float(e.median()), 4), "within_20": round(float((e < .2).mean()), 4)}
+
+
 def cuts(d):
     """For each kind, how sure an answer must be for answers that sure to be right RIGHT of the time."""
     out = {}
@@ -311,16 +320,30 @@ def test():
     """On a tenth of the country's sectors, with half their official answers hidden: would we have found the home's property?"""
     z, u = load(); c = certificates(z, u, T_TEST); truth = z["off"].copy(); say("read"); h = lambda v, n: pd.util.hash_array(v.astype("int64")) % n               # noqa: E731
     inn = h(z["sec"], 10)[z["pc"]] == 9; ask = (truth >= 0) & z["fits"] & (z["m_then"] >= 0); hide = inn & ask & (h(z["key"], 2) == 0); z["off"] = np.where(hide, -1, truth)
-    m = learn(z, u, c, np.flatnonzero(ask & ~inn)); say("fitted without the tenth"); R = {}
-    for name, shared in (("each_home_alone", False), ("shared_out", True)):
+    m = learn(z, u, c, np.flatnonzero(ask & ~inn)); say("fitted without the tenth"); R = {}; today = certificates(z, u)["area"]
+    for name, shared in (("shared_out", True),):                                   # without sharing out (shared=False) 64.7% were placed instead of 68.4%
         a = answers(m, z, u, c, T_TEST, inn & z["fits"], shared); a = a[hide[a.r]]; r = a.r.to_numpy(); a["y"], a["kind"], a["pt"] = a.uprn.to_numpy() == truth[r], kinds(z, r), z["pt"][r]; real = put_at(u, truth[r], np.where(u["pn"] <= 2, u["plot"], np.nan)); a["true"] = np.where(a.pt < 3, real, np.nan)
-        g = a[np.isfinite(a.true)]; e = np.abs(np.exp(g["plot"] - g.true) - 1); K = cuts(a); placed = a.p >= a.kind.map({k: v["cut"] for k, v in K.items()})
-        R[name] = {"homes": len(a), "top_right": round(float(a.y.mean()), 4), "placed": round(float(placed.mean()), 4), "placed_right": round(float(a.y[placed].mean()), 4), "kinds": K, "detached": [round(float(a.y[a.pt == 0].mean()), 4), round(float(placed[a.pt == 0].mean()), 4)],
+        g = a[np.isfinite(a.true)]; e = np.abs(np.exp(g["plot"] - g.true) - 1); K = cuts(a); a["real_area"] = put_at(u, truth[r], today); placed = a.p >= a.kind.map({k: v["cut"] for k, v in K.items()})
+        R[name] = {"homes": len(a), "top_right": round(float(a.y.mean()), 4), "placed": round(float(placed.mean()), 4), "placed_right": round(float(a.y[placed].mean()), 4), "kinds": K, "not_placed": {v: miss(a[~placed & (a["known_" + v] >= KNOWN)], v, w) for v, w in (("plot", "true"), ("area", "real_area"))}, "floor": miss(a[a.known_area >= KNOWN], "area", "real_area"), "detached": [round(float(a.y[a.pt == 0].mean()), 4), round(float(placed[a.pt == 0].mean()), 4)],
                    "said_and_true": a.groupby(pd.cut(a.p, [0, .2, .4, .6, .8, .9, .95, 1.01]), observed=True).agg(said=("p", "mean"), true=("y", "mean"), n=("y", "size")).round(3).to_numpy().tolist(),
                    "plot": {"homes": len(g), "typical_miss": round(float(e.median()), 4), "within_20": round(float((e < .2).mean()), 4), "within_33": round(float((e < .33).mean()), 4),
                             **{f"at_{t}": {"true": round(float((g.true >= np.log(t)).mean()), 4), **{n: [round(float((g.true >= np.log(t))[g[v] >= np.log(t)].mean()), 3), round(float((g[v] >= np.log(t))[g.true >= np.log(t)].mean()), 3)] for n, v in (("likely", "plot"), ("possible", "plot_hi"))}} for t in (1000, 2000, 4000)}}}
         say(name, json.dumps(R[name]))
     z["off"] = truth; f = learn(z, u, c, np.flatnonzero(ask)); f.save_model(str(MODEL)); json.dump({**R, "learned_from": int(ask.sum()), "right": RIGHT}, open(REPORT, "w"), indent=1); say("model saved")
+
+
+def large():
+    """The same for big plots, over the whole country, because a tenth of it holds too few. Only homes in a postcode with such a plot can have
+    one or be given one, so only those are worked out. Half the sectors are tested on what the other half teaches, then the reverse."""
+    z, u = load(); c = certificates(z, u, T_TEST); truth = z["off"].copy(); h = lambda v, n: pd.util.hash_array(v.astype("int64")) % n; big = (u["pn"] <= 2) & (u["plot"] >= np.log(2000)); n = np.r_[0, np.cumsum(big)]; has = (n[z["uhi"]] - n[z["ulo"]] > 0)[z["pc"]]; del n         # noqa: E731
+    ask = (truth >= 0) & z["fits"] & (z["m_then"] >= 0); out = []; say("read")
+    for k in (0, 1):
+        inn = h(z["sec"], 2)[z["pc"]] == k; hide = inn & ask & (h(z["key"], 2) == 0); z["off"] = np.where(hide, -1, truth); m = learn(z, u, c, np.flatnonzero(ask & ~inn)); house = hide & has & (z["pt"] < 3)
+        near = np.zeros(len(z["pclo"]), bool); near[z["pc"][house]] = True; use = near[z["pc"]] & z["fits"] & has; a = answers(m, z, u, c, T_TEST, use); a = a[house[a.r]]; a["true"] = put_at(u, truth[a.r.to_numpy()], np.where(u["pn"] <= 2, u["plot"], np.nan)); out.append(a[np.isfinite(a.true)]); say(f"half {k + 1}: {use.sum():,} homes worked out")
+    a = pd.concat(out); R = {"homes": len(a)}
+    for t in (2000, 4000, 8000):
+        T = a.true >= np.log(t); R[f"at_{t}"] = {"homes": int(T.sum()), **{n: {"right": round(float(T[a[v] >= np.log(t)].mean()), 3), "found": round(float((a[v] >= np.log(t))[T].mean()), 3)} for n, v in (("likely", "plot"), ("possible", "plot_hi"))}}
+    d = json.load(open(REPORT)); d["large_plots"] = R; json.dump(d, open(REPORT, "w"), indent=1); say(json.dumps(R))
 
 
 def put_at(u, x, v):
@@ -334,4 +357,4 @@ def place():
 
 
 if __name__ == "__main__":
-    {"build": build, "test": test, "place": place}[sys.argv[1]]()
+    {"build": build, "test": test, "large": large, "place": place}[sys.argv[1]]()

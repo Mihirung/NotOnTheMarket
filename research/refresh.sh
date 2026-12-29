@@ -18,9 +18,10 @@
 #    (the default: homes likely to sell and not yet on the market, with certificates) or "year" (a sale in the
 #    next twelve months).
 #
-# 5. What each home would sell for at the latest month's prices, with a likely range (home_uprn.py, price_model.py). The
-#    model itself is refitted by hand, about once a year (price_model.py test, then fit). Then how big each home and its
-#    plot are (home_size.py).
+# 5. Which property each home is, from the numbering of its street (home_place.py, only when there are new sales: about
+#    40 minutes; home_uprn.py). What each home would sell for at the latest month's prices (price_model.py): the model
+#    itself is refitted by hand, about once a year (price_model.py test, then fit). Then how big each home and its plot
+#    are (home_size.py).
 #
 # 6. The homes map: every home in the top quarter, with its address, predicted price and filters (home_address.py,
 #    export_homes.py).
@@ -71,9 +72,14 @@ run python research/src/export_site_v5.py live $LAB/model_deploy$TAG.txt $LAB/la
 # which property each home is, and what each would sell for: the site and the map both show the predicted price
 step "prices"
 python research/src/official_uprn.py >> "$LOG" 2>&1 || echo "OFFICIAL PROPERTY NUMBERS NOT READ: those on disk are used" | tee -a "$LOG"
-run python research/src/home_uprn.py
+python research/src/home_address.py >> "$LOG" 2>&1 || echo "ADDRESSES NOT READ: those on disk are used" | tee -a "$LOG"
 run python research/src/price_model.py floors
 run python research/src/price_model.py owners
+if [ research/data/live/transactions.parquet -nt $CACHE/home_place.parquet ]; then
+  run python research/src/home_place.py build
+  run python research/src/home_place.py place
+fi
+run python research/src/home_uprn.py
 run python research/src/price_model.py price
 # floor area and plot of each home: the plots themselves (plot_area.py) are measured by hand, about once a year
 run python research/src/home_size.py
@@ -84,7 +90,6 @@ run python research/src/export_travel.py research/outputs/site5
 # the homes map (web/homes.html): each home's address, then its data. The streets (export_streets.py)
 # and plot boundaries (export_plots.py) change rarely and are made by hand, into the same folder.
 step "homes map"
-python research/src/home_address.py >> "$LOG" 2>&1 || echo "ADDRESSES NOT READ: those on disk are used" | tee -a "$LOG"
 run python research/src/export_homes.py research/outputs/homes_map
 step "pack the site"
 run python web/build.py research/outputs/site5/site_data.json web/template_v5.html research/outputs/site5/index.html

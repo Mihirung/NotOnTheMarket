@@ -1,8 +1,9 @@
 """How big each home on the map is, and how big a plot it stands on.
 
 Floor area comes from the latest energy certificate and plot area from the Land Registry's outlines (plot_area.py), both
-by property number. Where we know which property a home is (home_uprn.py) its own figures are used. Everywhere else they
-are estimated from the homes of its kind in its postcode and sector, from the property it most likely is (price_model.py
+by property number. Where we know which property a home is (home_uprn.py) its own figures are used. Where we do not, but
+home_place.py has narrowed it to a few properties whose sizes we know, the size is drawn from those, each counted by how
+likely it is. Everywhere else both are estimated from the homes of its kind in its postcode and sector, from the property it most likely is (price_model.py
 owners), and from what it is worth against its neighbours. The model learns from the homes whose property the Land Registry
 itself has published, and is tested on postcode sectors it has not seen, twice over: as they are, and as if the home had no
 certificate and no likely match, which is how a home not sold since 2008 looks to us.
@@ -11,10 +12,10 @@ A plot counts as a home's own only if it holds at most two address points: more 
 still in one title. Flats get no plot. Land a home owns under a second title is not counted.
 
 Writes research/outputs/site5_cache/home_size.parquet, row for row with scored_all.parquet: m2 (floor area), plot (m2),
-plot_hi (one home in five of this kind of estimate is bigger), m2_how and plot_how (0 not known, 1 the home's own, 2 estimated);
+plot_hi (one home in five of this kind of estimate is bigger), m2_how and plot_how (0 not known, 1 the home's own, 2 estimated, 3 from the few properties it could be);
 and research/outputs/lab/home_size.json, the test.
 
-Usage: PYTHONPATH=research/src python research/src/home_size.py      (after home_uprn.py and price_model.py price)
+Usage: PYTHONPATH=research/src python research/src/home_size.py      (after home_place.py place, home_uprn.py and price_model.py price)
 """
 import glob
 import json
@@ -27,6 +28,8 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
+
+from home_place import KNOWN
 
 CACHE = Path("research/outputs/site5_cache")
 REPORT = Path("research/outputs/lab/home_size.json")
@@ -121,10 +124,13 @@ def main():
     for a in range(0, len(rows), 500_000):
         i = rows[a:a + 500_000]; x = table(i); some = np.isfinite(x[:, [FEATURES.index("area_pk_50"), FEATURES.index("area_sk_50")]]).any(1); m2[i] = np.where(some, np.exp(am.predict(x)), 0); mh[i] = np.where(some, 2, 0)
         some = np.isfinite(x[:, [FEATURES.index("plot_p_50"), FEATURES.index("plot_sk_50")]]).any(1) & (k[i] < 3); pl[i] = np.where(some, np.exp(pm.predict(x)), 0); hi[i] = np.where(some, np.maximum(np.exp(ph.predict(x)), pl[i]), 0); ph_[i] = np.where(some, 2, 0)
+    q = pd.read_parquet(CACHE / "home_place.parquet", columns=["key", "plot", "plot_hi", "area", "known_plot", "known_area"]).set_index("key"); q = q.reindex(own.key.to_numpy()[rows])      # the few properties each could be
+    g = ((q.known_area >= KNOWN) & np.isfinite(q.area)).to_numpy(); m2[rows[g]], mh[rows[g]] = np.exp(q.area.to_numpy()[g]), 3
+    g = ((q.known_plot >= KNOWN) & np.isfinite(q["plot"])).to_numpy() & (k[rows] < 3); pl[rows[g]], hi[rows[g]], ph_[rows[g]] = np.exp(q["plot"].to_numpy()[g]), np.exp(np.maximum(q.plot_hi, q["plot"]).to_numpy()[g]), 3; del q
     i = np.flatnonzero((own.how.to_numpy() > 0) & (k >= 0)); u = own.uprn.to_numpy()[i]; v = at(u, area); g = np.isfinite(v); m2[i[g]], mh[i[g]] = np.exp(v[g]), 1
     v = at(u, plot); g = np.isfinite(v) & (k[i] < 3); pl[i[g]] = hi[i[g]] = np.exp(v[g]); ph_[i[g]] = 1
     pd.DataFrame({"key": own.key, "m2": m2, "plot": pl, "plot_hi": hi, "m2_how": mh, "plot_how": ph_}).to_parquet(CACHE / "home_size.parquet", index=False)
-    R["map"] = {"homes": int(len(rows)), "floor_own": int((mh[rows] == 1).sum()), "floor_estimated": int((mh[rows] == 2).sum()), "plot_own": int((ph_[rows] == 1).sum()), "plot_estimated": int((ph_[rows] == 2).sum()), "houses": int((k[rows] < 3).sum()), "likely_match": round(float(w.p.reindex(own.key.to_numpy()[rows]).notna().mean()), 4), "councils": len(glob.glob("research/data/plots/*.parquet"))}
+    R["map"] = {"homes": int(len(rows)), "floor_own": int((mh[rows] == 1).sum()), "floor_of_a_few": int((mh[rows] == 3).sum()), "floor_estimated": int((mh[rows] == 2).sum()), "plot_own": int((ph_[rows] == 1).sum()), "plot_of_a_few": int((ph_[rows] == 3).sum()), "plot_estimated": int((ph_[rows] == 2).sum()), "houses": int((k[rows] < 3).sum()), "likely_match": round(float(w.p.reindex(own.key.to_numpy()[rows]).notna().mean()), 4), "councils": len(glob.glob("research/data/plots/*.parquet"))}
     json.dump(R, open(REPORT, "w"), indent=1); say(json.dumps(R["map"])); h = rows[k[rows] < 3]; print("floor m2", np.percentile(m2[rows][m2[rows] > 0], [5, 25, 50, 75, 95]).round().tolist(), "| plot m2", np.percentile(pl[h][pl[h] > 0], [5, 25, 50, 75, 95]).round().tolist())
 
 
