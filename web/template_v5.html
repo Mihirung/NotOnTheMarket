@@ -654,16 +654,21 @@ function openView(sector, area){ S.viewSector=sector; S.viewArea=area||S.city; S
 
 const PT = {D:"Detached houses",S:"Semi-detached houses",T:"Terraced houses",F:"Flats & maisonettes"};
 const PT1 = {D:"detached house",S:"semi-detached house",T:"terraced house",F:"flat"};
-const BANDL = {under250:"under £250k","250to400":"£250k–£400k",
-  "400to600":"£400k–£600k",over600:"£600k +"};
-const BANDR = {under250:[0,250000],"250to400":[250000,400000],
-  "400to600":[400000,600000],over600:[600000,99e6]};
+/* a price group is named by its edges in thousands: under250, 800to1000, over2000 (export_site_v5.py bands()) */
+const bandEdges = k => { const m=/^(under|over)?(\d+)(?:to(\d+))?$/.exec(k)||[,"over","0"]; return m[1]==="under"?[0,+m[2]]:[+m[2],m[3]?+m[3]:Infinity]; };
+const bandName = k => { const [a,z]=bandEdges(k), t=n=>n>=1000?"£"+n/1000+"m":"£"+n+"k"; return !a?"under "+t(z):z===Infinity?t(a)+" +":t(a)+"–"+t(z); };
+/* the budget slider's stops: fine steps where most homes are, wider ones above, and no limit at the end */
+const NO_LIMIT = 99e6, BUDGETS = (()=>{ const o=[]; for(let v=150e3;v<1e6;v+=25e3) o.push(v); for(let v=1e6;v<2e6;v+=50e3) o.push(v); for(let v=2e6;v<=5e6;v+=250e3) o.push(v); return [...o,NO_LIMIT]; })();
+const FLOORS = [0, ...BUDGETS.slice(0,-1)], floorStop = v => Math.max(0, FLOORS.findLastIndex(x=>x<=(v||0)));
+const priceFit = (v, b) => Math.min(near1(v,b.max,0.25), !b.min||v>=b.min ? 1 : Math.max(0,1-(b.min-v)/(0.25*b.min)));
+const priceSays = b => b.max>=NO_LIMIT ? (b.min?`An offer of ${GBP(b.min)} or more`:"Any price") : b.min ? `The offer from ${GBP(b.min)} to ${GBP(b.max)}` : `The offer within ${GBP(b.max)}`;
+const budgetStop = v => { const i=BUDGETS.findIndex(x=>x>=v); return i<0?BUDGETS.length-1:i; };
 
 const GBP = n => "£"+Math.round(n).toLocaleString("en-GB");
 const GBPk = n => n>=1e6 ? "£"+(n/1e6).toFixed(2)+"m" : "£"+Math.round(n/1000)+"k";
 const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-const DEFAULTS = {brief:{max:475000, types:["S","T","D"], airStep:0, openStep:0,
+const DEFAULTS = {brief:{max:475000, min:0, types:["S","T","D"], airStep:0, openStep:0,
     minsCentre:12, gpKm:3, hospKm:60, parkM:2000, blueKm:10, pubs:"any", views:[], anchors:[], prio:{}}, selected:[], campaign:null, day:0, connected:false, seller:{},
     viewSector:null, viewMode:"up", viewHome:0, city:""};
 let S = load();
@@ -704,7 +709,8 @@ function sliderText(k){ const b=S.brief, v=b[k];
     case "openStep": return OPEN_STEPS[openStep(b)][0];
     case "minsCentre": return v>=60 ? "any distance" : `within ${v} minutes' drive`;
     case "gpKm": return `within ${v} km, ${travel(v)}`;
-    case "max": return GBP(v);
+    case "max": return v>=NO_LIMIT ? "no limit" : GBP(v);
+    case "min": return v ? GBP(v) : "no minimum";
     case "hospKm": return (v??60)>=60 ? "any distance" : `within ${v} km, ${travel(v)}`;
     case "parkM": return (v??2000)>=2000 ? "any distance" : `within ${v} m, ${travel(v/1000)}`;
     case "blueKm": return (v??10)>=10 ? "any distance" : `within ${v} km, ${travel(v)}`;
@@ -714,7 +720,10 @@ function stepHint(k){ const b=S.brief;
   return k==="airStep" ? AIR_STEPS[airStep(b)][1] : k==="openStep" ? OPEN_STEPS[openStep(b)][1] : ""; }
 /* Dragging changes only the label and the panel on the right: redrawing the
    whole page would replace the slider under the pointer. */
-function slide(k, v){ S.brief[k]=v; save();
+function slide(k, v){ S.brief[k]=v;
+  if((k==="min"||k==="max") && S.brief.min>S.brief.max){ const o=k==="min"?"max":"min"; S.brief[o]=v;       // the two prices never cross: one pushes the other along
+    const e=document.getElementById("in-"+o), t=document.getElementById("val-"+o); if(e) e.value=o==="max"?budgetStop(v):floorStop(v); if(t) t.textContent=sliderText(o); }
+  save();
   const pk=PRIO_OF[k], pe=pk&&document.getElementById("prio-"+pk); if(pe) pe.classList.toggle("dim", !prioActive(pk));
   const el=document.getElementById("val-"+k); if(el) el.textContent=sliderText(k);
   const h=document.getElementById("hint-"+k); if(h) h.textContent=stepHint(k);
@@ -908,10 +917,10 @@ const WEIGHT = {high:3, nice:1};
 function prio(k, d){ return (S.brief.prio||{})[k] || d; }
 function setPrio(k, v){ S.brief.prio={...(S.brief.prio||{}), [k]:v}; save(); render(); }
 /* whether a criterion has a target yet: until it has, its priority is shown dimmed */
-const PRIO_OF = {airStep:"air", openStep:"open", minsCentre:"centre", gpKm:"gp", hospKm:"hosp", parkM:"park", blueKm:"blue", max:"budget"};
+const PRIO_OF = {airStep:"air", openStep:"open", minsCentre:"centre", gpKm:"gp", hospKm:"hosp", parkM:"park", blueKm:"blue", max:"budget", min:"budget"};
 function prioActive(k){ const b=S.brief; return ({air:airStep(b)>0, open:openStep(b)>0, centre:b.minsCentre<60, gp:b.gpKm<6,
   hosp:(b.hospKm??60)<60, park:(b.parkM??2000)<2000, blue:(b.blueKm??10)<10, pubs:(b.pubs||"any")!=="any",
-  views:(b.views||[]).length>0})[k] ?? true; }
+  views:(b.views||[]).length>0, budget:b.max<NO_LIMIT||b.min>0})[k] ?? true; }
 function prioCtl(k, d){ const cur=prio(k,d);
   return `<div class="prio ${prioActive(k)?"":"dim"}" id="prio-${k}" role="group" aria-label="How much this matters"
     title="${prioActive(k)?"":"Set a target first, then say how much it matters"}">${LEVELS.map(([v,l])=>
@@ -928,7 +937,7 @@ function jointShare(c, keys){ if(!keys.length) return 1; if(c.nat) return natSha
 function criteria(b){ const K=[], A=activeAnchors(b);
   A.forEach((a,i)=>K.push({key:"anc"+i, label:`${a.mins} min ${MODE1[a.mode]} to ${a.label}`, prio:a.prio||"must",
     fit:c=>{ const t=cellMins(c,a); return t<=a.mins?1:Math.max(0,1-(t-a.mins)/(0.5*a.mins)); }}));
-  K.push({key:"budget", label:`The offer within ${GBP(b.max)}`, prio:prio("budget","must"), fit:c=>near1(offerAt(c.value_med),b.max,0.25)});
+  K.push({key:"budget", label:priceSays(b), prio:prio("budget","must"), fit:c=>priceFit(offerAt(c.value_med),b)});
   if(airStep(b)>0){ const l=noxLimit(b); K.push({key:"air", label:"Clean air: "+AIR_STEPS[airStep(b)][0].toLowerCase(), prio:prio("air","high"), fit:c=>near1(c.nox,l,0.5)}); }
   if(openStep(b)>0){ const l=densLimit(b); K.push({key:"open", label:"Open surroundings: "+OPEN_STEPS[openStep(b)][0].toLowerCase(), prio:prio("open","high"), fit:c=>near1(c.density,l,0.5)}); }
   if(b.gpKm<6) K.push({key:"gp", label:`A GP within ${b.gpKm} km`, prio:prio("gp","high"), fit:c=>near1(c.km_gp,b.gpKm,1)});
@@ -978,8 +987,8 @@ function fitReport(R){ const tot=R.cells.reduce((s,c)=>s+c.n,0)||1;
 function matchCells(b){
   const nx = noxLimit(b), dn = densLimit(b), need = viewNeed(b), out=[];
   for(const c of C().cells){
-    const [lo] = BANDR[c.band];
-    if(!(b.types.includes(c.ptype) && lo < b.max && offerAt(c.value_med) <= b.max*1.06
+    const [lo,hi] = bandEdges(c.band).map(x=>x*1000);
+    if(!(b.types.includes(c.ptype) && lo < b.max && hi > (b.min||0) && offerAt(c.value_med) <= b.max*1.06
       && c.nox <= nx && c.density <= dn && (b.minsCentre>=60 || c.min_centre <= b.minsCentre) && c.km_gp <= b.gpKm && near(c, b))) continue;
     const f = viewFrac(c, need), n = Math.round(c.n*f);
     if(n < 1) continue;
@@ -1011,7 +1020,7 @@ function warmBook(){
 }
 function warmMatching(b){
   const nx=noxLimit(b), dn=densLimit(b);
-  return warmBook().filter(w=> b.types.includes(w.ptype) && w.offer<=b.max*1.06
+  return warmBook().filter(w=> b.types.includes(w.ptype) && w.offer<=b.max*1.06 && w.offer>=(b.min||0)*0.94
     && w.nox<=nx && (activeAnchors(b).length || w.mins<=b.minsCentre)
     && w.density<=dn);
 }
@@ -1521,8 +1530,11 @@ function vSearch(){
         <div class="lab"><b>Budget ceiling</b><span class="val" id="val-max">${sliderText("max")}</span></div>
         ${prioCtl("budget","must")}
         <div class="why">The most you would pay: the offer on the card, ${O.offer?O.offer+"% over the predicted price":"which is the predicted price"}, has to fit within it.</div>
-        <input type="range" min="180000" max="900000" step="25000" value="${b.max}"
-          aria-label="budget" oninput="slide('max',+this.value)">
+        <input type="range" id="in-max" min="0" max="${BUDGETS.length-1}" step="1" value="${budgetStop(b.max)}"
+          aria-label="budget" aria-valuetext="${sliderText("max")}" oninput="slide('max',BUDGETS[+this.value]);this.setAttribute('aria-valuetext',sliderText('max'))">
+        <div class="lab" style="margin-top:14px"><b>Lowest price</b><span class="val" id="val-min">${sliderText("min")}</span></div>
+        <input type="range" id="in-min" min="0" max="${FLOORS.length-1}" step="1" value="${floorStop(b.min)}"
+          aria-label="lowest price" aria-valuetext="${sliderText("min")}" oninput="slide('min',FLOORS[+this.value]);this.setAttribute('aria-valuetext',sliderText('min'))">
       </div>
       <div class="crit">
         <div class="lab"><b>What you'd like to see</b><span class="val">${(b.views||[]).length?(b.views||[]).map(k=>(SEARCH_FLAGS().find(f=>f.key===k)||{}).label).filter(Boolean).join(" · "):"no preference"}</span></div>
@@ -1646,7 +1658,7 @@ function vResults(){
         <div class="where">${esc(c.sector)} · ${esc(((DATA.cities[c.area]||C()).areas||{})[c.outcode]||"")}</div>
         ${A.length?`<div class="journeys">${A.map(a=>`<span>≈ ${Math.round(cellMins(c,a))} min ${MODE1[a.mode]} to ${esc(a.label)}</span>`).join("")}</div>`:""}
         <div class="fitchips">${R.K.map(k=>`<span class="fc ${c.fits[k.key]>=0.999?"ok":c.fits[k.key]>=0.5?"part":"no"}" title="${esc(k.label)}">${esc(k.label)}</span>`).join("")}</div>
-        <h3>${PT[c.ptype]}, ${BANDL[c.band]}</h3>
+        <h3>${PT[c.ptype]}, ${bandName(c.band)}</h3>
         <div class="likely"><b class="num">≈ ${lk<9.5?lk.toFixed(1):Math.round(lk)}</b><span>of ${c.n.toLocaleString()} would sell at this offer within ${span(O.months)}</span></div>
         ${c.f<1?`<div class="viewmatch">${c.n.toLocaleString()} of the ${c.n0.toLocaleString()} homes here have the view you asked for</div>`:""}
         <div class="kv"><span class="k">Typical predicted price</span><span class="v num">${GBP(offerAt(c.value_med,{offer:0}))}</span></div>

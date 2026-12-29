@@ -100,6 +100,33 @@ BUILD = [("extend", "Room to extend without planning permission",
 PD_COLS = ["h3", "pd_rear_m", "pd_loft", "in_conservation", "listed", "add_value", "add_m2"]
 NATION_FLAGS = [k for k, *_ in V4.GENERIC] + [k for k, *_ in V4.LIGHT] + [k for k, *_ in BUILD]
 # cells travel as rows; the page turns them back into objects with these names (outcode is the sector's first part)
+DEAR = [600, 800, 1000, 1500, 2000, 3000]                # GBP k: where the groups over £600,000 are split
+
+
+def bands(d, least=12):
+    """The price group of every home. Below £600,000 as before (V4.band_of). Above it one group used to hold everything, so a
+    search could not tell £700,000 from £3m: it is split at DEAR, and where a sector has too few of a kind of home to show at
+    one price, they join the next price down (or up, at the bottom) rather than go missing. Named 800to1000, 1500to3000, over2000."""
+    b = d.est_value.apply(V4.band_of).astype(str).to_numpy(dtype=object); dear = np.flatnonzero(b == "over600")
+    if not len(dear):
+        return b
+    step = np.searchsorted(DEAR, d.est_value.to_numpy()[dear] / 1000, side="right") - 1; top = len(DEAR) - 1
+    g = pd.factorize(d.sector.to_numpy(dtype=object)[dear] + "|" + d.ptype.astype(str).to_numpy(dtype=object)[dear])[0]
+    n = np.bincount(g * len(DEAR) + step, minlength=(g.max() + 1) * len(DEAR)).reshape(-1, len(DEAR)); name = np.empty(n.shape, dtype=object)
+    for i, row in enumerate(n):
+        ends, held = [top + 1], 0                     # from the dearest down: a group closes once it holds enough homes
+        for k in range(top, -1, -1):
+            held += row[k]
+            if held >= least:
+                ends.append(k); held = 0
+        if ends[-1] != 0:                             # too few left at the bottom: they join the group above, if there is one
+            ends = ends[:-1] + [0] if len(ends) > 1 else ends + [0]
+        for z, k in zip(ends, ends[1:]):
+            name[i, k:z] = f"over{DEAR[k]}" if z == top + 1 else f"{DEAR[k]}to{DEAR[z]}"
+    b[dear] = name[g, step]
+    return b
+
+
 CELL_COLS = ["sector", "ptype", "band", "n", "n_top", "exp_sellers", "p_med", "value_med", "p_top",
              "tenure_med", "nox", "density", "km_gp", "min_centre", "lat", "lon", "vm",
              "km_hosp", "km_park", "km_blue", "km_pub", "add_value",
@@ -448,7 +475,7 @@ def export_area(A, cache, geo, lmk, nat, scored, lad, amen, clim=None):
                                                          "lat": float, "lon": float, "tenure": float})
     part = d.postcode.str.rsplit(" ", n=1)
     d["outcode"] = part.str[0].astype(str); d["sector"] = (part.str[0] + " " + part.str[1].str[0]).astype(str)
-    d["band"] = d.est_value.apply(V4.band_of).astype(str)
+    d["band"] = bands(d)
     # the homes a card would go to: the likeliest fifth of all of them, whatever the reason (CLAUDE.md: accuracy comes first)
     top_cut = float(d.p_sale.quantile(0.80)) if len(d) else 0.0
     d["top"] = d.p_sale >= top_cut

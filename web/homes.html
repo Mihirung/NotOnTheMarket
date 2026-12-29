@@ -202,7 +202,7 @@ let onlySaved = false, picked = null, shown = PAGE, note = "";
 /* the main site's search, carried over when someone arrives from it */
 const fromBrief = () => { let b; try { b = JSON.parse(localStorage.getItem("homes-from-brief")); localStorage.removeItem("homes-from-brief"); } catch {} if (!b) return false;
   Object.assign(S, structuredClone(BLANK)); const nb = b.nb || {}, up = (v,o) => o.find(x => x >= v) || 0;
-  S.max = b.max ? PRICE.slice(1).find(p => p >= b.max/1000) || 0 : 0; S.types = ["D","S","T","F"].map(t => !b.types || b.types.includes(t) ? 1 : 0); S.air = b.airStep || 0; S.open = b.openStep || 0;
+  S.max = b.max ? PRICE.slice(1).find(p => p >= b.max/1000) || 0 : 0; S.min = b.min ? PRICE.findLast(p => p <= b.min/1000) || 0 : 0; S.types = ["D","S","T","F"].map(t => !b.types || b.types.includes(t) ? 1 : 0); S.air = b.airStep || 0; S.open = b.openStep || 0;
   S.flags = (b.views || []).filter(k => FLAGS.some(f => f[0] === k)); S.crime = nb.crime === "lowest" ? 1 : nb.crime === "lower" ? 2 : 0; S.rail = nb.rail === "walk" ? 2 : nb.rail === "near" ? 5 : 0; S.prim = nb.primary === "near" ? 1 : 0; S.sec = nb.secondary === "near" ? 3 : 0;
   if (b.parkM < 2000) S.park = up(b.parkM/1000, [.3,.5,1]); if (b.blueKm < 10) S.blue = up(b.blueKm, [.5,1,2,5]); if (b.gpKm < 3) S.gp = up(b.gpKm, [.5,1,2]); return true; };
 
