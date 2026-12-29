@@ -20,7 +20,7 @@ nothing published after it:
 
 Only the home key and the month of publication are used. No name is ever held
 (gazette_list.py drops them on reading) and nothing here is written out by
-address: the family is for ranking only and is never shown as a reason.
+address. The score reads the family in full; pages do not label the homes.
 
     python notice_signals.py            link the notices on disk and print the counts
 """

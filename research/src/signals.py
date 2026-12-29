@@ -246,7 +246,7 @@ ROW_FAMILIES = {
     "EPC2": {"columns": _epc2_cols(),
              "label": "Past intent and facts about the home from its energy certificates (by UPRN; no address field is used)",
              "source": "MHCLG energy performance of buildings data (OGL, address fields excluded); ONS UPRN Directory"},
-    # ranking only: never shown as a reason, never a search filter. Not stored beside the chunks (the notices begin in
+    # read in full by the score; pages have no label or filter for it. Not stored beside the chunks (the notices begin in
     # 2012, after most training years), so it enters through a second step (notice_step.py), not the main fit.
     "NOTICE": {"columns": _notice_cols(),
                "label": "Bankruptcy orders and deceased-estate notices at the home (months since, by home; no name is held)",

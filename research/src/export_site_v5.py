@@ -220,7 +220,7 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
                 m = np.isfinite(Z[:, 0]) if where_present else np.ones(len(s), bool)
                 if m.any():
                     raw[m] += b2.predict(Z[m], num_threads=4, raw_score=True)
-            for c in sj["columns"]:                       # a home with a notice: scored, but never shown as an example
+            for c in sj["columns"]:                       # marks the homes with a notice, for the counts we report
                 if c.startswith("notice_") and c.endswith("_months"):
                     flag |= np.isfinite(have[c])
         p = 1 / (1 + np.exp(-(ease(lp) + raw)))           # the second step adds to the first step's log-odds
@@ -449,12 +449,9 @@ def export_area(A, cache, geo, lmk, nat, scored, lad, amen, clim=None):
     part = d.postcode.str.rsplit(" ", n=1)
     d["outcode"] = part.str[0].astype(str); d["sector"] = (part.str[0] + " " + part.str[1].str[0]).astype(str)
     d["band"] = d.est_value.apply(V4.band_of).astype(str)
-    # the homes a card would go to: the likeliest fifth, and never one named in a deceased-estate notice. They are left out
-    # before the cut and before the chance quoted for a group, which could otherwise give one away.
-    if "notice" not in d:
-        d["notice"] = False
-    may = ~d.notice.astype(bool); top_cut = float(d.p_sale[may].quantile(0.80)) if may.any() else 0.0
-    d["top"] = (d.p_sale >= top_cut) & may
+    # the homes a card would go to: the likeliest fifth of all of them, whatever the reason (CLAUDE.md: accuracy comes first)
+    top_cut = float(d.p_sale.quantile(0.80)) if len(d) else 0.0
+    d["top"] = d.p_sale >= top_cut
     dlat = (d.lat - lat0) * 111.19; dlon = (d.lon - lon0) * 111.19 * np.cos(np.radians(lat0))
     d["mins"] = np.hypot(dlat, dlon) / V4.KMH_URBAN * 60
     d["cell"] = d.sector + "|" + d.ptype + "|" + d.band

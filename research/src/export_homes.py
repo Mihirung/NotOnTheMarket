@@ -20,7 +20,7 @@ house-by-house and neighbourhood tables, and writes to a folder git ignores:
   sample.json       a weighted sample of homes with everything above, for zoomed-out counts of the other filters
   homes.json        areas with their boxes, the cut-offs and the dates;   towns.json   names for the search box
 
-A home is put on its own house where home_uprn.py or a planning record settles which it is; otherwise at the middle of its postcode. Homes named in a deceased-estate notice are left out, so the map cannot reveal one.
+A home is put on its own house where home_uprn.py or a planning record settles which it is; otherwise at the middle of its postcode. Homes named in a deceased-estate notice are in, at the chance they score; those with no sale on record are not, as there is no price to start from.
 The output holds addresses and home-level scores: it is for a private page, never the repo.
 
 Usage: python research/src/export_homes.py <out_dir>
@@ -121,14 +121,14 @@ def main(out):
         assert subprocess.run(["git", "check-ignore", "-q", str(out / "h/x.json")]).returncode == 0, "write to a folder git ignores"
     (out / "h").mkdir(parents=True, exist_ok=True)
     live = json.load(open(CACHE / "live.json")); now = int(live["scored_on"][:4])
-    s = pd.read_parquet(CACHE / "scored_all.parquet", columns=["ptype", "tenure", "price", "p_sale", "notice", "est_value", "postcode", "unseen"])
+    s = pd.read_parquet(CACHE / "scored_all.parquet", columns=["ptype", "tenure", "price", "p_sale", "est_value", "postcode", "unseen"])
     own = pd.read_parquet(CACHE / "home_uprn.parquet"); assert len(own) == len(s), "run home_uprn.py again: the scores have changed"
     s["uprn"], s["how"], s["z"], s["key"] = own.uprn.to_numpy(), own.how.to_numpy(), own.cert24.to_numpy(), own.key.to_numpy(); del own
     pr = pd.read_parquet(CACHE / "price.parquet"); assert len(pr) == len(s) and (pr.key.to_numpy() == s.key.to_numpy()).all(), "run price_model.py price again: the scores have changed"
     s["est_value"] = pr.price.to_numpy(); del pr
     z = pd.read_parquet(CACHE / "home_size.parquet"); assert len(z) == len(s) and (z.key.to_numpy() == s.key.to_numpy()).all(), "run home_size.py again: the scores have changed"
     s["m2"], s["plot"], s["plot_hi"], s["m2_how"], s["plot_how"] = (z[c].to_numpy() for c in ("m2", "plot", "plot_hi", "m2_how", "plot_how")); del z
-    s = s[~s.notice & ~s.unseen]
+    s = s[~s.unseen]
     cut, mean, n_all, known = float(np.quantile(s.p_sale, .75)), float(s.p_sale.mean()), len(s), float((s.uprn >= 0).mean())
     # how often homes change hands: the share of each postcode sector's homes bought in the past five years
     cats = s.postcode.cat.categories; sec = pd.factorize(cats.str[:-2])[0][s.postcode.cat.codes]

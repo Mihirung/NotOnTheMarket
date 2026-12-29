@@ -307,7 +307,7 @@ python src/gazette_test.py deceased             # do homes in a deceased-estate 
 # 23. Notices in The Gazette (bankruptcy orders, deceased estates) in the
 #     ranking. The search listing gives 100 notices a request, so a year
 #     takes about an hour at the site's 10-second crawl delay. No name is
-#     kept; the notices rank homes and are never shown as a reason.
+#     kept. The score reads the notices in full and leaves no home out.
 python src/gazette_list.py data/gazette_bankruptcy bankruptcy 2013 2014 2015 2016 2017 2018 2019
 python src/gazette_list.py data/gazette deceased 2013 2014 2015 2016 2017 2018 2019
 python src/notice_step.py first                 # the deployed model's figure for every home-year of 2017 and 2018 (once)
