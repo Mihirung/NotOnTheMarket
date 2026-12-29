@@ -293,9 +293,11 @@ python src/stack_late.py                        # the deployed model plus a seco
 python src/screen_facts.py                      # past intent and home facts from the certificates
 python src/stack_late.py facts
 python src/planit_priority.py                   # councils with most home sales first (priority.json)
-python src/planit_fetch.py data/planning        # planning applications, 2003-2019, a night's allowance at a time
+python src/planit_fetch.py data/planning        # planning applications, a night's allowance at a time: 2020 to today first for councils already in to 2019
 python src/planning_link.py                     # join them to homes with a sale record
 python src/screen_planning.py                   # do they help on homes not yet listed? (Dec 2026: no clear gain)
+python src/planning_days.py columns             # the deciding test, after chance_days.py day 2015-10-01 to 2019-10-01
+python src/planning_days.py test                # owners of 20 years or more: +0.061 (-0.003 to +0.124), so not used; next test in docs/09
 python src/planning_analysis.py                 # timing, approval and value added by job
 python src/planning_report.py                   # outputs/planning/PLANNING.md
 python src/export_planning_site.py outputs/site5 # the owner page's "Move or improve?" figures (council level only); rerun as councils are added

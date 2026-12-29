@@ -14,7 +14,7 @@ have been luck. This is the one test that decides it, set down before it was run
 
 It was first set down for 2021 to 2024 and could not run: the applications downloaded are those of 2003 to 2019, so nothing
 after can be read. No result was seen. For the same reason a pass alone does not put planning in the live score: that also
-needs the applications of 2020 to today.
+needs the applications of 2020 to today, from a commercial feed.
 
     python research/src/chance_days.py day 2018-10-01    (and 2017, 2016, 2015)                                                 (4 minutes each)
     python research/src/planning_days.py columns     the planning columns for the days; writes data/panel3/plan_<day>.npz        (2 minutes)

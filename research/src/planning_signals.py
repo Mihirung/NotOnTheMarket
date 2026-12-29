@@ -54,18 +54,18 @@ GROUPS = {"own history": [c for c in COLS if c.startswith(("own_", "last_"))], "
           "around": ["pc_rate_2y", "sec_new_3y"]}
 
 
-def complete_councils():
-    """PlanIt areas whose every span of years has been fetched."""
+def complete_councils(recent=False):
+    """PlanIt areas whose every span of years to 2019 has been fetched; with recent, to today."""
     import planit_fetch as PF
     s = json.load(open(STATE))
-    return [a for a in PF.england_and_wales(s["areas"]) if all(f"{a}|{y0}-{y1}" in s["done"] for y0, y1 in PF.YEARS)]
+    return [a for a in PF.england_and_wales(s["areas"]) if all(f"{a}|{y0}-{y1}" in s["done"] for y0, y1 in PF.YEARS + PF.RECENT * recent)]
 
 
-def incomplete_councils():
+def incomplete_councils(recent=False):
     """PlanIt areas with some spans fetched and some not (their applications are left out)."""
     import planit_fetch as PF
     s = json.load(open(STATE))
-    return [a for a in PF.england_and_wales(s["areas"]) if not all(f"{a}|{y0}-{y1}" in s["done"] for y0, y1 in PF.YEARS)]
+    whole = set(complete_councils(recent)); return [a for a in PF.england_and_wales(s["areas"]) if a not in whole]
 
 
 def ym_of(d):
@@ -85,10 +85,11 @@ class Plans:
     home_pc    each of those homes' postcodes ('AB1 2CD'), to count homes per postcode and sector
     """
 
-    def __init__(self, homes_key, home_pc, say=print):
+    def __init__(self, homes_key, home_pc, say=print, recent=False):
         a = pd.read_parquet(APPS, columns=["area_name", "postcode", "state", "start", "decided", "key", "on_sale_record"]
                             + [f"job_{j}" for _, js in LAST_JOBS for j in js])
-        keep = ~a.area_name.isin(incomplete_councils())     # old districts come back under their own names
+        # old districts come back under their own names. Say recent for any day after 2019, or councils still being fetched read as quiet
+        keep = ~a.area_name.isin(incomplete_councils(recent)); self.until = 9999 * 12 if recent else 2020 * 12
         say(f"applications: {len(a):,}, of which in councils fetched in full: {int(keep.sum()):,}")
         a = a[keep].reset_index(drop=True)
         a["s"] = ym_of(a.start); a["d"] = ym_of(a.decided)
@@ -148,6 +149,7 @@ class Plans:
         """PLAN columns for homes `keys` (postcodes `pcs`) bought in month `bought` (year * 12 + month - 1),
         scored on the first of month `t0` (same reckoning). Returns float32 (n, len(COLS))."""
         keys = np.asarray(keys, np.int64); t0 = np.asarray(t0, np.int64); bought = np.asarray(bought, np.int64)
+        assert not len(t0) or t0.max() <= self.until, "days after 2019 need Plans(..., recent=True): councils without the later years read as quiet"
         n = len(keys); out = np.full((n, len(COLS)), np.nan, np.float32); c = {k: i for i, k in enumerate(COLS)}
         pcs = pd.Series(np.asarray(pcs)).astype(str).str.upper().str.strip().to_numpy().astype(str)
         pi = np.searchsorted(self.pcs, pcs); pi = np.minimum(pi, len(self.pcs) - 1); pok = self.pcs[pi] == pcs

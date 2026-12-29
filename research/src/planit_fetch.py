@@ -17,9 +17,13 @@ of the types that touch a home: full, outline, heritage (listed building
 and conservation consents), amendments and other. Discharges of
 conditions, adverts, telecoms and tree works are left out.
 
-At about 20 requests a council for 2003 to 2019, the whole of England and
-Wales (383 authorities as PlanIt lists them, old districts and new unitaries
-both, which overlap) takes about four weeks of nights.
+At about 25 requests a council for 2003 to 2019 and 11 for 2020 to today, the
+whole of England and Wales (383 authorities as PlanIt lists them, old
+districts and new unitaries both, which overlap) takes about seven weeks of
+nights. Councils whose 2003 to 2019 is in come first, for 2020 to today: the
+test on October 2021 to 2024 needs those years (docs/09). Then the others, each
+council whole. This is for research: PlanIt asks that no commercial service be
+built on it, so a live score that read planning would need a commercial feed.
 
     PLANIT_CONTACT=<email> python planit_fetch.py <out_dir>             (every England and Wales authority)
     PLANIT_CONTACT=<email> python planit_fetch.py <out_dir> [areas...]  (only these)
@@ -42,6 +46,7 @@ DAILY_CAP = 290                              # requests per night (PlanIt asks f
 WINDOW = (18, 6)                             # UK hours in which bulk use is welcome
 PG_SZ = 2000                                 # records per page; about 0.85 MB, under PlanIt's 1,000 kB limit
 YEARS = [(2003, 2006), (2007, 2009), (2010, 2012), (2013, 2015), (2016, 2017), (2018, 2019)]
+RECENT = [(2020, 2021), (2022, 2023), (2024, 2025), (2026, 2026)]         # 2026 was still running when first fetched (from 29 December)
 SELECT = ("name,area_name,uid,address,postcode,description,app_type,app_size,app_state,start_date,"
           "decided_date,location_x,location_y,atype:other_fields->application_type")
 # Council areas in the order they are fetched: the four cities with house-level views first, then a spread
@@ -69,6 +74,13 @@ def england_and_wales(areas):
                   and (r.get("area_type") != "Other Planning Entity" or n in EW_OTHER))
     rest.sort(key=lambda tn: (rank[tn[0]], tn[1]))
     return AREAS + [n for _, n in rest if n not in AREAS]
+
+
+def order(areas, done):
+    """(council, first year, last year) in the order fetched; the councils' own order is kept within each half."""
+    old = [a for a in areas if all(f"{a}|{y0}-{y1}" in done for y0, y1 in YEARS)]
+    rest = [a for a in areas if a not in set(old)]
+    return [(a, *y) for a in old for y in RECENT] + [(a, *y) for a in rest for y in RECENT + YEARS]
 
 
 def uk_hour():
@@ -188,54 +200,53 @@ def fetch(out, areas):
             rank = {n: i for i, n in enumerate(json.load(open(prio)))}
             areas = sorted(areas, key=lambda n: rank.get(n, len(rank)))
         log(f"{len(areas)} planning authorities in England and Wales to fetch, priority list first")
-    for area in resolve_areas(cl, st, areas):
-        for y0, y1 in YEARS:
-            unit = f"{area}|{y0}-{y1}"
-            if unit in st.s["done"]:
+    for area, y0, y1 in order(resolve_areas(cl, st, areas), set(st.s["done"])):
+        unit = f"{area}|{y0}-{y1}"
+        if unit in st.s["done"]:
+            continue
+        page, got, sz, expected = 1, 0, PG_SZ, None
+        first = out / "raw" / f"{area}_{y0}_{y1}_001.json.gz"
+        if first.exists():                          # resuming: keep the page size the saved pages used
+            d1 = json.load(gzip.open(first))
+            n1, t1 = len(d1.get("records", [])), d1.get("total") or 0
+            if 0 < n1 < t1:
+                sz = n1
+        while True:
+            f = out / "raw" / f"{area}_{y0}_{y1}_{page:03d}.json.gz"
+            if f.exists():
+                d = json.load(gzip.open(f))
+            else:
+                d, nbytes = cl.get("applics/json", {
+                    "auth": area, "start_date": f"{y0}-01-01", "end_date": f"{y1}-12-31", "app_size": "Small",
+                    "app_type": "Full,Outline,Heritage,Amendment,Other", "select": SELECT, "sort": "name",
+                    "pg_sz": sz, "page": page, "compress": "on"})
+                if "error" in d:
+                    if sz > 500:                    # too big or too slow: smaller pages from the start of this unit
+                        sz //= 2; page = 1; got = 0
+                        for g in (out / "raw").glob(f"{area}_{y0}_{y1}_*.json.gz"):
+                            g.unlink()
+                        log(f"{unit}: error, retrying with pages of {sz}"); continue
+                    log(f"{unit}: giving up on this unit"); break
+                json.dump(d, gzip.open(f, "wt"))
+                log(f"{unit} page {page}: {len(d.get('records', []))} of {d.get('total')} "
+                    f"({nbytes / 1000:.0f} kB); {st.used()} requests tonight")
+            got += len(d.get("records", []))
+            total = d.get("total") or 0
+            if expected is None:
+                expected = total
+            if not d.get("records") or got >= total:
+                break
+            page += 1
+        if expected and got < expected:             # an empty page before the end: do not call the unit done
+            short = st.s.setdefault("short", {})
+            if not short.get(unit):                 # retry the rest next time; accept on a second shortfall
+                short[unit] = got; st.save()
+                if f.exists() and not d.get("records"):
+                    f.unlink()
+                log(f"{unit}: only {got} of {expected}; will retry the remaining pages")
                 continue
-            page, got, sz, expected = 1, 0, PG_SZ, None
-            first = out / "raw" / f"{area}_{y0}_{y1}_001.json.gz"
-            if first.exists():                          # resuming: keep the page size the saved pages used
-                d1 = json.load(gzip.open(first))
-                n1, t1 = len(d1.get("records", [])), d1.get("total") or 0
-                if 0 < n1 < t1:
-                    sz = n1
-            while True:
-                f = out / "raw" / f"{area}_{y0}_{y1}_{page:03d}.json.gz"
-                if f.exists():
-                    d = json.load(gzip.open(f))
-                else:
-                    d, nbytes = cl.get("applics/json", {
-                        "auth": area, "start_date": f"{y0}-01-01", "end_date": f"{y1}-12-31", "app_size": "Small",
-                        "app_type": "Full,Outline,Heritage,Amendment,Other", "select": SELECT, "sort": "name",
-                        "pg_sz": sz, "page": page, "compress": "on"})
-                    if "error" in d:
-                        if sz > 500:                    # too big or too slow: smaller pages from the start of this unit
-                            sz //= 2; page = 1; got = 0
-                            for g in (out / "raw").glob(f"{area}_{y0}_{y1}_*.json.gz"):
-                                g.unlink()
-                            log(f"{unit}: error, retrying with pages of {sz}"); continue
-                        log(f"{unit}: giving up on this unit"); break
-                    json.dump(d, gzip.open(f, "wt"))
-                    log(f"{unit} page {page}: {len(d.get('records', []))} of {d.get('total')} "
-                        f"({nbytes / 1000:.0f} kB); {st.used()} requests tonight")
-                got += len(d.get("records", []))
-                total = d.get("total") or 0
-                if expected is None:
-                    expected = total
-                if not d.get("records") or got >= total:
-                    break
-                page += 1
-            if expected and got < expected:             # an empty page before the end: do not call the unit done
-                short = st.s.setdefault("short", {})
-                if not short.get(unit):                 # retry the rest next time; accept on a second shortfall
-                    short[unit] = got; st.save()
-                    if f.exists() and not d.get("records"):
-                        f.unlink()
-                    log(f"{unit}: only {got} of {expected}; will retry the remaining pages")
-                    continue
-                log(f"{unit}: still {got} of {expected} after a retry; accepting")
-            st.s["done"][unit] = got; st.save()
+            log(f"{unit}: still {got} of {expected} after a retry; accepting")
+        st.s["done"][unit] = got; st.save()
     if not st.s["areas"]:
         log("no areas could be listed; stopping without marking anything done")
         return

@@ -93,6 +93,32 @@ to +0.007). The model already knows how long each owner has been there and
 what could be built at the house, which carry most of what planning history
 says. It stays out of the model; it is kept for the record of each home.
 
+**Does it help with owners of long standing?** Perhaps, a little; not proven.
+A first screen (2017 and 2018, 116 councils) found a large gain for owners of
+twenty years or more and nobody else. `planning_days.py` looked again with 165
+councils, 62% of homes, and each step learned at least two years before the day
+it was used on, 1 October 2018 and 2019. The pass mark, set beforehand, was a
+gain for owners of twenty years or more with a range wholly above zero.
+
+| Owners | Without | With | Gain (95% range) |
+|---|---|---|---|
+| 20 years or more | 1.546 | 1.607 | +0.061 (-0.003 to +0.124) |
+| 10 to 19 years | 1.556 | 1.605 | +0.049 (+0.025 to +0.074) |
+| Under 10 years | 1.658 | 1.672 | +0.014 (-0.007 to +0.034) |
+| All | 1.746 | 1.766 | +0.020 (+0.003 to +0.036) |
+
+It fails, narrowly, and the gain is about a third of the first screen's. The
+clear gain for owners of 10 to 19 years was not what the test was set to decide,
+so it is a lead, not a result. Much of what the step reads is building nearby,
+not only the home's own applications.
+
+The next test, set down on 29 December 2026 before the applications it needs
+were downloaded: owners of ten years or more, on 1 October 2021, 2022, 2023 and
+2024, each step learned at least two years back, in councils downloaded whole
+from 2003 to today. It passes if the four days together gain with a range wholly
+above zero and at least three of the four gain on their own. A pass would make a
+commercial planning feed worth pricing; PlanIt itself cannot feed a live score.
+
 **Will it be approved?** A model of approval from the kind of job, the
 designations at the house and the council area separates approvals from
 refusals with a cross-validated AUC of 0.705. Rear and side extensions are
@@ -204,8 +230,9 @@ they serve buyers, not the forecast.
 
 ## Limits
 
-- Planning applications cover 14 council areas so far, not the country; more
-  are fetched each night within PlanIt's limits.
+- Planning applications cover 165 councils in full for 2003 to 2019, not the
+  country, and the figures above that name 14 areas have not been made again on
+  them. 2020 to today is fetched next, within PlanIt's nightly limits.
 - Property boundaries are not in open data: garden depth is estimated from
   the gap to the next building behind.
 - Some Article 4 directions do not state which rights they remove; they are
