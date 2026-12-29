@@ -379,8 +379,8 @@ python research/src/home_place.py place      # every address (refresh.sh, when t
 ```
 
 Does the chance we show match what happened? `chance_check.py` reads sold against said by kind of home in 2017 and 2018, and
-`chance_days.py` does it for the deployed model on 1 October of 2019 to 2024. The overall level moves with the market, by a
-quarter at worst. Leans by value and type of home come and go, and no correction for them survived its test. The few chances
+`chance_days.py` does it for the deployed model on 1 October of 2019 to 2024. The overall level moves with the market: a
+quarter fewer sold than said at worst. Leans by value and type of home come and go, and no correction for them survived its test. The few chances
 over 10% are eased, which did (`outputs/signals/CHANCE_CHECK.md`, `CHANCE_DAYS.md`, `CHANCE_TAIL.md`).
 
 ```bash
