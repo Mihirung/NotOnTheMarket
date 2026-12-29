@@ -182,7 +182,8 @@ def main():
     for k, r in HINT_RE:
         t[f"hint_{k}"] = [bool(r.search(str(d or ""))) for d in t.description]
     pc = t.postcode.fillna("").str.upper().str.strip()
-    tx = pd.read_parquet("research/data/transactions.parquet", columns=["key"])
+    live = Path("research/data/live/transactions.parquet")          # every sale to date, where live_sales.py has read them
+    tx = pd.read_parquet(live if live.exists() else "research/data/transactions.parquet", columns=["key"])
     known = np.unique(tx.key.to_numpy())
     # every reading of every address, keyed; an application takes the first reading that is a home with sales
     R = [(i, r) for i, (a, p) in enumerate(zip(t.address, pc)) if len(p) >= 5 for r in readings(a, p)]

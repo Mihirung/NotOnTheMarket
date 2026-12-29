@@ -11,7 +11,7 @@ S = os.environ.get('QM_SCRATCH') or max(_g.glob('/tmp/claude-0/*/*/scratchpad') 
 REPO='/home/user/NotOnTheMarket'
 LEDGER=REPO+'/research/data/.bk_ledger.json'; OUT=S+'/bk_out'
 ROOTS=['research/data/planning','research/data/gazette','research/data/gazette_bankruptcy','research/data/epc']
-SKIP_NAMES={'planit_run.sh','.epc_token'}
+SKIP_NAMES={'planit_run.sh','.epc_token','applications.parquet'}   # the last is made again from planning/raw by planning_link.py
 PIECE=7_000_000
 def scan():
     cur={}
