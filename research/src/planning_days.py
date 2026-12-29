@@ -4,16 +4,21 @@ The first (screen_planning.py, 2017 and 2018, 116 councils) found it does for th
 in the best tenth of each district, times random, and for nobody else. That was one strong result among twenty, so it might
 have been luck. This is the one test that decides it, set down before it was run:
 
-  Homes    the tenth never used to fit the live model, owned on 1 October of 2019 to 2024 (chance_days.py day), where the councils
+  Homes    the tenth never used to fit the live model, owned on 1 October of 2015 to 2019 (chance_days.py day), where the councils
            downloaded in full cover the home's area on that day
   Compare  a small second step on the live model's figure and the years owned, with and without the planning columns
            (planning_signals.py). Each is learned on the days at least two years before the one it is used on, so on nothing
-           that would not have been known, and used on 1 October 2021, 2022, 2023 and 2024
-  Passes   if, for owners of twenty years or more, the four days together gain with a 95% range wholly above zero, and at least
-           three of the four gain on their own. Other owners are reported, not decided on.
+           that would not have been known, and used on 1 October 2018 and 2019
+  Passes   if, for owners of twenty years or more, the two days together gain with a 95% range wholly above zero, and both gain
+           on their own. Other owners are reported, not decided on.
 
-    python research/src/planning_days.py columns     the planning columns for the six days; writes data/panel3/plan_<day>.npz    (5 minutes)
-    python research/src/planning_days.py test        writes outputs/signals/PLANNING_DAYS.json and .md                          (5 minutes)
+It was first set down for 2021 to 2024 and could not run: the applications downloaded are those of 2003 to 2019, so nothing
+after can be read. No result was seen. For the same reason a pass alone does not put planning in the live score: that also
+needs the applications of 2020 to today.
+
+    python research/src/chance_days.py day 2018-10-01    (and 2017, 2016, 2015)                                                 (4 minutes each)
+    python research/src/planning_days.py columns     the planning columns for the days; writes data/panel3/plan_<day>.npz        (2 minutes)
+    python research/src/planning_days.py test        writes outputs/signals/PLANNING_DAYS.json and .md                          (3 minutes)
 
 Run planning_link.py first if councils have been downloaded since.
 """
@@ -27,7 +32,8 @@ import pandas as pd
 import chance_days as CD
 import planning_signals as PS
 
-DAYS, USED, PANEL, OUT = CD.DAYS, CD.USED, CD.PANEL, CD.OUT
+DAYS, PANEL, OUT = [f"{y}-10-01" for y in range(2015, 2020)], CD.PANEL, CD.OUT
+USED = DAYS[3:]
 PLAN = [c for c in PS.COLS if c != "covered"]
 PAR = dict(objective="binary", learning_rate=.04, num_leaves=31, min_data_in_leaf=1000, feature_fraction=.9, bagging_fraction=.7, bagging_freq=1, lambda_l2=10, verbose=-1, seed=7, num_threads=4)      # screen_planning.py's
 ROUNDS = 250
@@ -70,9 +76,9 @@ def test():
             d = D[w][0]; m = ((d.tenure >= lo) & (d.tenure < hi)).to_numpy(); v = dict(a=P[w]["with"][m], b=P[w]["without"][m], l=d.o.to_numpy()[m], y=d.y.to_numpy()[m], z=d.later.to_numpy(float)[m], d=d.district.to_numpy()[m].astype("int64") + i * 100_000, k=d.block.to_numpy()[m]); [A[k].append(x) for k, x in v.items()]
             R["owners"][n]["days"][w] = {"homes": int(m.sum()), "sold": int(v["y"].sum()), "gain": CD.gain(v["a"], v["b"], v["y"], v["d"], v["k"])}
         A = {k: np.concatenate(v) for k, v in A.items()}; R["owners"][n].update(all_days=CD.gain(A["a"], A["b"], A["y"], A["d"], A["k"]), nine_months_out=CD.gain(A["a"], A["b"], A["z"], A["d"], A["k"]), against_live_model=CD.gain(A["a"], A["l"], A["y"], A["d"], A["k"]))
-    q = R["owners"]["20 years or more"]; R["passes"] = bool(q["all_days"][3] > 0 and sum(v["gain"][2] > 0 for v in q["days"].values()) >= 3); json.dump(R, open(OUT / "PLANNING_DAYS.json", "w"), indent=1)
+    q = R["owners"]["20 years or more"]; R["passes"] = bool(q["all_days"][3] > 0 and all(v["gain"][2] > 0 for v in q["days"].values())); json.dump(R, open(OUT / "PLANNING_DAYS.json", "w"), indent=1)
     f = lambda v: f"{v[2]:+.3f} ({v[3]:+.3f} to {v[4]:+.3f})"                                                      # noqa: E731
-    md = ["# Planning history and owners of twenty years or more: the second look", "", __doc__.split("\n\n    python")[0].split("\n\n", 1)[1], "", f"{R['councils']} councils downloaded in full; they cover {min(R['covered'].values()):.0%} to {max(R['covered'].values()):.0%} of the homes, by day.", "", "| Owners | Without | With | Gain, four days together | Nine months out or more | " + " | ".join(USED) + " |", "|---|---|---|---|---|" + "---|" * len(USED)]
+    md = ["# Planning history and owners of twenty years or more: the second look", "", __doc__.split("\n\n    python")[0].split("\n\n", 1)[1], "", f"{R['councils']} councils downloaded in full; they cover {min(R['covered'].values()):.0%} to {max(R['covered'].values()):.0%} of the homes, by day.", "", "| Owners | Without | With | Gain, both days together | Nine months out or more | " + " | ".join(USED) + " |", "|---|---|---|---|---|" + "---|" * len(USED)]
     md += [f"| {n} | {v['all_days'][1]:.3f} | {v['all_days'][0]:.3f} | {f(v['all_days'])} | {f(v['nine_months_out'])} | " + " | ".join(f(v["days"][w]["gain"]) for w in USED) + " |" for n, v in R["owners"].items()]
     md += ["", "| Owners of 20 years or more | " + " | ".join(USED) + " |", "|---|" + "---|" * len(USED), "| Homes | " + " | ".join(f"{q['days'][w]['homes']:,}" for w in USED) + " |", "| Sold | " + " | ".join(f"{q['days'][w]['sold']:,}" for w in USED) + " |", "", f"Read most by the last step: {R['read_most']}", "", f"Passes: {'yes' if R['passes'] else 'no'}.", ""]
     (OUT / "PLANNING_DAYS.md").write_text("\n".join(md)); print("\n".join(md))
