@@ -16,15 +16,18 @@ Three steps on the pages planit_fetch.py stored:
 
 Writes research/data/planning/applications.parquet.
 
-Usage: python planning_link.py
+Usage: python planning_link.py      (about 10 minutes; run it again when councils have been downloaded)
 """
 import gzip
 import json
 import re
+from multiprocessing import get_context
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 RAW = Path("research/data/planning/raw")
 OUT = Path("research/data/planning/applications.parquet")
@@ -151,67 +154,101 @@ def key_of(pc, paon, saon):
     return pd.util.hash_array(s.to_numpy(dtype=object)).astype("int64")
 
 
-def load_raw():
-    """Every application in the units planit_fetch.py has finished (a unit still being fetched is left out)."""
+KNOWN = None                                 # keys of every home with a sale on record, sorted; shared with the workers
+KEEP = ["name", "area_name", "uid", "address", "postcode", "description", "app_type", "app_size", "state",
+        "start", "decided", "location_x", "location_y", "atype", "job", "paon", "saon", "key", "on_sale_record"]
+FLAGS = [f"job_{k}" for k, _ in JOBS] + [f"hint_{k}" for k, _ in HINTS]
+TYPES = {"start": pa.timestamp("ns"), "decided": pa.timestamp("ns"), "location_x": pa.float64(), "location_y": pa.float64(),
+         "key": pa.int64(), "on_sale_record": pa.bool_(), **{f: pa.bool_() for f in FLAGS}}
+SCHEMA = pa.schema([(c, TYPES.get(c, pa.string())) for c in KEEP + FLAGS])
+
+
+def raw_files():
+    """The pages of every unit planit_fetch.py has finished (a unit still being fetched is left out)."""
     done = json.load(open(RAW.parent / "state.json"))["done"]
     units = {f"{u.split('|')[0]}_{u.split('|')[1].replace('-', '_')}" for u in done}
-    parts = []
-    for f in sorted(RAW.glob("*.json.gz")):
-        if f.name.rsplit("_", 1)[0] not in units:
-            continue
-        recs = json.load(gzip.open(f)).get("records", [])
-        if recs:
-            parts.append(pd.DataFrame(recs))
-    t = pd.concat(parts, ignore_index=True); del parts
-    # an application can be listed under an old district, a new unitary and a joint planning service at once
-    t = t.drop_duplicates("name")
-    t = t.drop_duplicates(["uid", "address"]) if {"uid", "address"} <= set(t.columns) else t
-    return t.reset_index(drop=True)              # main() places readings by position
+    return [f for f in sorted(RAW.glob("*.json.gz")) if f.name.rsplit("_", 1)[0] in units]
 
 
-def main():
-    t = load_raw()
-    print(f"{len(t):,} applications from {t.area_name.nunique()} council areas", flush=True)
+def tidy(file):
+    """One page of applications: classified, and each joined to its home. Also what repeats are told by."""
+    recs = json.load(gzip.open(file)).get("records", [])
+    if not recs:
+        return None
+    t = pd.DataFrame(recs)
+    for c in ("name", "area_name", "uid", "address", "postcode", "description", "app_type", "app_size", "app_state", "start_date",
+              "decided_date", "location_x", "location_y", "atype"):
+        if c not in t:
+            t[c] = None
+    same_name = pd.util.hash_array(t.name.astype("string").fillna("").to_numpy(dtype=object))
+    same_place = pd.util.hash_array((t.uid.astype("string").fillna("") + "\0" + t.address.astype("string").fillna("")).to_numpy(dtype=object))
     t["state"] = t.app_state.map(STATE).fillna("other")
     t["start"] = pd.to_datetime(t.start_date, errors="coerce")
     t["decided"] = pd.to_datetime(t.decided_date, errors="coerce")
     J = [jobs(d) for d in t.description]
     t["job"] = [j[0] if j else "other" for j in J]
-    for k, _ in JOBS:
-        t[f"job_{k}"] = [k in j for j in J]
-    for k, r in HINT_RE:
-        t[f"hint_{k}"] = [bool(r.search(str(d or ""))) for d in t.description]
+    more = {f"job_{k}": [k in j for j in J] for k, _ in JOBS} | {f"hint_{k}": [bool(r.search(str(d or ""))) for d in t.description] for k, r in HINT_RE}
+    t = pd.concat([t, pd.DataFrame(more, index=t.index)], axis=1)
     pc = t.postcode.fillna("").str.upper().str.strip()
-    live = Path("research/data/live/transactions.parquet")          # every sale to date, where live_sales.py has read them
-    tx = pd.read_parquet(live if live.exists() else "research/data/transactions.parquet", columns=["key"])
-    known = np.unique(tx.key.to_numpy())
     # every reading of every address, keyed; an application takes the first reading that is a home with sales
     R = [(i, r) for i, (a, p) in enumerate(zip(t.address, pc)) if len(p) >= 5 for r in readings(a, p)]
-    ri = np.array([i for i, _ in R], dtype=np.int64)
-    rk = key_of(pc.to_numpy()[ri], [r[0] for _, r in R], [r[1] for _, r in R]) if len(R) else np.array([], np.int64)
-    hit = np.isin(rk, known)
-    t["paon"] = None; t["saon"] = None
-    t["key"] = pd.array([pd.NA] * len(t), dtype="Int64")
-    t["on_sale_record"] = False
-    first = pd.Series(range(len(ri))).groupby(ri).first()            # the most likely reading
-    best = pd.Series(np.nonzero(hit)[0]).groupby(ri[hit]).first() if hit.any() else pd.Series(dtype=int)
-    pick = first.copy(); pick.loc[best.index] = best.to_numpy()
-    rows_ = pick.index.to_numpy(); sel = pick.to_numpy()
-    t.loc[rows_, "paon"] = [R[j][1][0] for j in sel]
-    t.loc[rows_, "saon"] = [R[j][1][1] for j in sel]
-    t.loc[rows_, "key"] = rk[sel]
-    t.loc[rows_, "on_sale_record"] = hit[sel]
+    paon, saon, key, on = np.full(len(t), None, object), np.full(len(t), None, object), pd.array([pd.NA] * len(t), dtype="Int64"), np.zeros(len(t), bool)
+    if R:
+        ri = np.array([i for i, _ in R], dtype=np.int64)
+        rk = key_of(pc.to_numpy()[ri], [r[0] for _, r in R], [r[1] for _, r in R])
+        hit = KNOWN[np.minimum(np.searchsorted(KNOWN, rk), len(KNOWN) - 1)] == rk
+        pick = pd.Series(range(len(ri))).groupby(ri).first()         # the most likely reading
+        if hit.any():
+            best = pd.Series(np.nonzero(hit)[0]).groupby(ri[hit]).first(); pick.loc[best.index] = best.to_numpy()
+        at, sel = pick.index.to_numpy(), pick.to_numpy()
+        paon[at], saon[at] = [R[j][1][0] for j in sel], [R[j][1][1] for j in sel]
+        key[at] = rk[sel]; on[at] = hit[sel]
+    t["paon"], t["saon"], t["key"], t["on_sale_record"] = paon, saon, key, on
     t["postcode"] = pc.where(pc.str.len() >= 5)
-    keep = ["name", "area_name", "uid", "address", "postcode", "description", "app_type", "app_size", "state",
-            "start", "decided", "location_x", "location_y", "atype", "job", "paon", "saon", "key", "on_sale_record"] \
-        + [f"job_{k}" for k, _ in JOBS] + [f"hint_{k}" for k, _ in HINTS]
-    t = t[[c for c in keep if c in t.columns]]
-    t.to_parquet(OUT, index=False)
-    by = t.groupby("area_name").agg(apps=("name", "size"), parsed=("key", lambda k: k.notna().mean()),
-                                    on_record=("on_sale_record", "mean"))
-    print(by.round(3).to_string())
-    print("main job:", t.job.value_counts().head(15).to_dict())
-    print("decisions:", t.state.value_counts().to_dict())
+    for c in ("location_x", "location_y"):
+        t[c] = pd.to_numeric(t[c], errors="coerce")
+    for c in SCHEMA.names:
+        if SCHEMA.field(c).type == pa.string():
+            t[c] = t[c].astype("string")
+    return pa.Table.from_pandas(t[SCHEMA.names], schema=SCHEMA, preserve_index=False), same_name, same_place
+
+
+def main():
+    """Page by page across four processes, in the pages' order: all six million at once no longer fit in memory."""
+    global KNOWN
+    live = Path("research/data/live/transactions.parquet")          # every sale to date, where live_sales.py has read them
+    KNOWN = np.unique(pq.read_table(live if live.exists() else "research/data/transactions.parquet", columns=["key"])["key"].to_numpy())
+    files, seen_name, seen_place, n, by, states, main_job = raw_files(), set(), set(), 0, {}, {}, {}
+    new = OUT.with_suffix(".new.parquet")
+    with pq.ParquetWriter(new, SCHEMA) as w, get_context("fork").Pool(4) as pool:
+        for k, got in enumerate(pool.imap(tidy, files, chunksize=4)):
+            if got is None:
+                continue
+            tab, a, b = got; keep = np.zeros(len(a), bool)
+            # an application can be listed under an old district, a new unitary and a joint planning service at once
+            for i, (x, y) in enumerate(zip(a.tolist(), b.tolist())):
+                if x in seen_name:
+                    continue
+                seen_name.add(x)
+                if y not in seen_place:
+                    seen_place.add(y); keep[i] = True
+            tab = tab.filter(pa.array(keep))
+            if not len(tab):
+                continue
+            w.write_table(tab); n += len(tab)
+            for area, on, parsed in zip(tab["area_name"].to_pylist(), tab["on_sale_record"].to_pylist(), tab["key"].is_valid().to_pylist()):
+                c = by.setdefault(area, [0, 0, 0]); c[0] += 1; c[1] += parsed; c[2] += on
+            for col, d in (("state", states), ("job", main_job)):
+                for v in tab[col].to_pylist():
+                    d[v] = d.get(v, 0) + 1
+            if k % 500 == 0:
+                print(f"  {k:,} of {len(files):,} pages, {n:,} applications", flush=True)
+    new.replace(OUT)
+    print(f"{n:,} applications from {len(by)} council areas", flush=True)
+    print(pd.DataFrame([(a, c[0], round(c[1] / c[0], 3), round(c[2] / c[0], 3)) for a, c in sorted(by.items())],
+                       columns=["area_name", "apps", "parsed", "on_record"]).to_string(index=False))
+    print("main job:", dict(sorted(main_job.items(), key=lambda x: -x[1])[:15]))
+    print("decisions:", states)
 
 
 if __name__ == "__main__":
