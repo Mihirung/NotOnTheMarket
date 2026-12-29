@@ -505,8 +505,11 @@ are looked up by postcode when a model is trained or scored.
 `src/like_this_house.py` ranks every home in England and Wales by how like a chosen house its setting is, from the national
 house-by-house views; `like_this_house_rank.py` adds map measures to the shortlist; `window_match.py` measures the finalists
 from their own windows on the 1 m survey; `like_this_house_final.py` scores them. The weights are ours, not learnt.
-`window_viewshed.py` works out every square metre one house's windows can see, and `viewshed_relief.py` turns that into a
+`window_viewshed.py` works out every square metre one house's windows can see. `relief_frame.py` holds the square of ground
+chosen from it, `relief_ground.py` lays the 1 m land survey and building outlines on that square, and `viewshed_relief.py` turns them into a
 watertight file for a resin printer, with a flat sea or, given a grid from `seabed_grid.py`, with the seabed in relief. That
 grid is EMODnet's open one, about 115 m between depths, wherever no finer survey is given to it. For the Fal it is given the
 Hydrographic Office's sonar surveys, 1 to 2 m between depths (`seabed_soundings.py`; free from seabed.admiralty.co.uk with an
-account, Open Government Licence), which cover 73% of the water in the model. Each script's opening note says how to run it.
+account, Open Government Licence), which with the land survey's beaches cover 95% of the water in the model. Buildings and trees are as surveyed, nothing is
+enlarged, and one height scale (2.5 times) serves land and seabed alike. Boats float on the flat sea and are left off the
+seabed. Each script's opening note says how to run it.
