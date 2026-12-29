@@ -412,7 +412,7 @@ details.faq p{color:var(--muted);font-size:15px;margin:10px 0 2px}
       The Gazette (OGL v3.0) ·
       ONS postcode geography and UPRN Directory (OGL) · AHAH v4, Geographic Data Service · Environment Agency LIDAR (OGL) ·
       Natural Resources Wales and Welsh Government LIDAR (OGL) · Wikidata (CC0) · Database of British and Irish Hills (CC BY 4.0) ·
-      OS OpenMap Local, OS Open UPRN, OS Open Built Up Areas and OS Open Names © Crown copyright and database right · ONS Countries boundaries (OGL) · Leaflet (BSD-2-Clause) · Copernicus DEM © DLR/Airbus, ESA.</div>
+      OS Open Roads, OS OpenMap Local, OS Open UPRN, OS Open Built Up Areas and OS Open Names © Crown copyright and database right · ONS Countries boundaries (OGL) · Department for Transport Bus Open Data Service and Journey Time Statistics (OGL) · Leaflet (BSD-2-Clause) · Copernicus DEM © DLR/Airbus, ESA.</div>
   </footer>
 </div>
 
@@ -857,7 +857,7 @@ function anchorsReady(){ (S.brief.anchors||[]).forEach(a=>{ if(a.lat==null) retu
 const timed = a => a.mode==="walk" || (a.mode==="car" ? !!ROADS : !!(RIDES && RIDES.seen.has(a.lat+","+a.lon)));
 /* where the minutes come from, said beside the places */
 function travelNote(){ const A=activeAnchors(S.brief), rough=A.filter(a=>!timed(a)); if(rough.length) return "Working out the journeys: until they are in, times are rough ones from distance.";
-  return `Driving times follow the real roads in the morning rush hour, and leave out parking. Public transport is the quickest journey arriving between 7 and 10 on a weekday, from the bus, tram and tube timetables${RIDES&&RIDES.trains==="timetable"?" and the national rail timetable":"; train times are based on official 2015 journey times until we hold the current timetable"}. Each is an average for the homes in a postcode sector.`; }
+  return `Driving times follow real roads in the morning rush hour, without parking. Public transport is the quickest weekday journey arriving between 7 and 10, from the timetables${RIDES&&RIDES.trains==="timetable"?"":"; trains use official 2015 times for now"}.`; }
 function findPlace(q){ const up=(q||"").trim().toUpperCase().replace(/\s+/g," ");
   if(!up) return Promise.resolve(null);
   const m=up.match(/^([A-Z]{1,2}\d[A-Z\d]?) ?(\d[A-Z]{2})$/);
