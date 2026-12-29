@@ -499,3 +499,11 @@ are looked up by postcode when a model is trained or scored.
   page carries every postcode sector's share of each outlook, so a brief
   can be matched against the whole country first. No address, postcode or
   position of an individual home is exported.
+
+## One house: homes like it, and a printable model of its view
+
+`src/like_this_house.py` ranks every home in England and Wales by how like a chosen house its setting is, from the national
+house-by-house views; `like_this_house_rank.py` adds map measures to the shortlist; `window_match.py` measures the finalists
+from their own windows on the 1 m survey; `like_this_house_final.py` scores them. The weights are ours, not learnt.
+`window_viewshed.py` works out every square metre one house's windows can see, and `viewshed_relief.py` turns that into a
+watertight file for a resin printer. Each script's opening note says how to run it.

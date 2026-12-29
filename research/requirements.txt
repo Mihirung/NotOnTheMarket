@@ -11,3 +11,5 @@ scikit-learn==1.10.0
 scipy==1.18.1
 shapely==2.2.0
 zstandard==0.26.0
+trimesh==5.2.6
+fast-simplification==0.2.0
