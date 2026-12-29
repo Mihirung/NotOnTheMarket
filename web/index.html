@@ -1,3 +1,4 @@
+<!doctype html><html lang="en-GB"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Quiet Market</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Spectral:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -1129,7 +1130,9 @@ function render(){
   document.getElementById("app").innerHTML =
     r.v==="offer"?vOffer(r.code) : r.v==="search"?vSearch() :
     r.v==="results"?vResults() : r.v==="campaign"?vCampaign() : vHome();
-  window.scrollTo({top:0});
+  /* Back to the top only when moving to another page of the site. */
+  const at=location.hash||"#/";
+  if(at!==render.lastPage){ window.scrollTo({top:0}); render.lastPage=at; }
   for(const id of ["heroQR","cardQR"]){
     const el=document.getElementById(id);
     if(el && window.QRCode){ try{
@@ -1141,3 +1144,5 @@ function render(){
 }
 render();
 </script>
+
+</body></html>
