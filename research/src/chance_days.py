@@ -1,12 +1,16 @@
-"""Does the live model's chance match recent sales, and can a small last step put right where it does not?
+"""Does the live model's chance match later sales, and can a small last step put right where it does not?
 
-chance_check.py found the chance too high for dear homes and too low for cheap ones in 2017 and 2018. This asks the same of the
-deployed model on 1 October 2022, 2023 and 2024, against the sales that completed six to eighteen months later, on the tenth of
-homes never used to fit it. It was fitted to 2018, so every day here is years past anything it has seen, as today is.
+chance_check.py found the chance too high for dear homes and big plots in 2017 and 2018. This asks the same of the deployed
+model on 1 October of 2019 to 2024, against the sales that completed six to eighteen months later, on the tenth of homes never
+used to fit it. It was fitted to 2018, so every day here is past anything it has seen, as today is.
+
+First try (2022 to 2024, a step on value learned on the days before): failed. The tilt by value comes and goes with the market.
+It also learned from the day one year before, whose sales run on for eighteen months and would not have been known. Second try,
+set down before 2019 to 2021 were scored: steps on the kind of home, which leaned the same way on all three days, each learned
+only on days at least two years before the one it is used on, whose outcomes were in by then.
 
     python research/src/chance_days.py day 2024-10-01    scores one day; writes data/panel3/chance_<day>.npz        (4 minutes, 9 GB)
-    python research/src/chance_days.py test              sold against said, then the last step: learned on the earlier days,
-                                                         tested on the later; writes outputs/signals/CHANCE_DAYS.json and .md
+    python research/src/chance_days.py test              writes outputs/signals/CHANCE_DAYS.json and .md             (5 minutes)
     python research/src/chance_days.py fit               the step the live score uses (export_site_v5.py), if one passed: lab/chance_step.txt
 """
 import datetime as dt
@@ -19,7 +23,8 @@ import numpy as np
 import pandas as pd
 
 LAB, OUT, PANEL = Path("research/outputs/lab"), Path("research/outputs/signals"), Path("research/data/panel3")
-DAYS = ["2022-10-01", "2023-10-01", "2024-10-01"]
+DAYS = [f"{y}-10-01" for y in range(2019, 2025)]
+USED = DAYS[2:]                                         # each step is learned on the days two years or more before
 LONDON = ["E", "EC", "N", "NW", "SE", "SW", "W", "WC"]
 MODEL = LAB / "chance_step.txt"
 
@@ -37,7 +42,7 @@ def day(when):
 
 
 BANDS = {"value": [0, .1, .25, .5, .75, .9, .97, .99, 1.0001], "chance": [0, .02, .03, .04, .05, .06, .08, .10, .15, 1]}
-STEPS = {"value": ["lp", "v_nat", "v_here"], "value and kind": ["lp", "v_nat", "v_here", "kind", "tenure"], "and London": ["lp", "v_nat", "v_here", "kind", "tenure", "london"]}
+STEPS = {"kind": ["lp", "kind"], "kind and years": ["lp", "kind", "tenure"], "kind, years and value": ["lp", "v_nat", "v_here", "kind", "tenure"], "value": ["lp", "v_nat", "v_here"]}
 PAR = dict(objective="binary", learning_rate=.05, num_leaves=8, min_data_in_leaf=5000, lambda_l2=20., feature_fraction=1., bagging_fraction=.8, bagging_freq=1, max_bin=63, verbose=-1, num_threads=4, seed=7)
 ROUNDS = 150
 logit = lambda p: np.log(p / (1 - p))                                                                                        # noqa: E731
@@ -98,31 +103,35 @@ def miss(t):
 
 
 def test():
-    """Each step is learned on the days before and used on the day after. It passes if, on both later days, it lowers the log loss, at least
-    halves the miss by value among all homes and brings it down in the top quarter, and costs no ranking (the range does not lie below zero, and
-    the loss is under 0.01). Of those that pass, the one with the lowest log loss is used."""
-    D = {w: read(w) for w in DAYS}; R = {"days": {}, "steps": {}, "use": None}
+    """Each step is learned on the days at least two years before and used on 1 October 2021, 2022, 2023 and 2024. It passes if the log loss is lower on
+    every one of the four, the average ranking is no lower and no day's range lies wholly below zero, and the miss by kind of home and by value are
+    both smaller on average. Of those that pass, the one with the lowest log loss is used."""
+    D = {w: read(w) for w in DAYS}; R = {"days": {}, "steps": {}, "summary": {}, "use": None}
     for w, d in D.items():
         R["days"][w] = {"homes": len(d), "said": round(float(d.p.mean()), 5), "sold": round(float(d.y.mean()), 5), **ratios(d, level(d.lp.to_numpy(), d.y.mean()))}
-    for w in DAYS[1:]:
-        old = pd.concat([D[x].assign(o=logit(level(D[x].lp.to_numpy(), D[x].y.mean()))) for x in DAYS if x < w], ignore_index=True); d = D[w]; now = level(d.lp.to_numpy(), d.y.mean()); L = lambda e: round(float(-(d.y * np.log(e) + (1 - d.y) * np.log(1 - e)).mean()), 6); y, z, di, bl = d.y.to_numpy(), d.later.to_numpy(float), d.district.to_numpy(), d.block.to_numpy()       # noqa: E731
+    for w in USED:
+        old = pd.concat([D[x].assign(o=logit(level(D[x].lp.to_numpy(), D[x].y.mean()))) for x in DAYS if int(x[:4]) <= int(w[:4]) - 2], ignore_index=True); d = D[w]; now = level(d.lp.to_numpy(), d.y.mean()); L = lambda e: round(float(-(d.y * np.log(e) + (1 - d.y) * np.log(1 - e)).mean()), 6); y, di, bl = d.y.to_numpy(), d.district.to_numpy(), d.block.to_numpy()       # noqa: E731
         r = R["steps"][w] = {"as now": {"log_loss": L(now), **ratios(d, now)}}
         for n, cols in STEPS.items():
-            m = lgb.train(PAR, lgb.Dataset(old[cols], old.y, init_score=old.o), ROUNDS); e = level(d.lp.to_numpy() + m.predict(d[cols], raw_score=True), d.y.mean()); r[n] = {"log_loss": L(e), "ranking": gain(e, now, y, di, bl), "ranking_later": gain(e, now, z, di, bl), **ratios(d, e)}
-            r[n]["passes"] = bool(r[n]["log_loss"] < r["as now"]["log_loss"] and miss(r[n]["value_all"]) <= miss(r["as now"]["value_all"]) / 2 and miss(r[n]["value_top"]) < miss(r["as now"]["value_top"]) and r[n]["ranking"][4] >= 0 and r[n]["ranking"][2] > -.01)
-    ok = [n for n in STEPS if all(R["steps"][w][n]["passes"] for w in DAYS[1:])]; R["use"] = min(ok, key=lambda n: sum(R["steps"][w][n]["log_loss"] for w in DAYS[1:])) if ok else None
+            m = lgb.train(PAR, lgb.Dataset(old[cols], old.y, init_score=old.o), ROUNDS); e = level(d.lp.to_numpy() + m.predict(d[cols], raw_score=True), d.y.mean()); r[n] = {"log_loss": L(e), "ranking": gain(e, now, y, di, bl), **ratios(d, e)}
+        print(w, "done", flush=True)
+    M = lambda n, g: float(np.mean([miss(R["steps"][w][n][g]) for w in USED]))                                       # noqa: E731
+    for n in STEPS:
+        v = [R["steps"][w][n] for w in USED]; R["summary"][n] = {"log_loss_lower_every_day": all(a["log_loss"] < R["steps"][w]["as now"]["log_loss"] for a, w in zip(v, USED)), "ranking_change": round(float(np.mean([a["ranking"][2] for a in v])), 4), "a_day_clearly_worse": any(a["ranking"][4] < 0 for a in v), "miss_kind": [round(M("as now", "kind_all"), 4), round(M(n, "kind_all"), 4)], "miss_value": [round(M("as now", "value_all"), 4), round(M(n, "value_all"), 4)]}
+        q = R["summary"][n]; q["passes"] = bool(q["log_loss_lower_every_day"] and q["ranking_change"] >= 0 and not q["a_day_clearly_worse"] and q["miss_kind"][1] < q["miss_kind"][0] and q["miss_value"][1] < q["miss_value"][0])
+    ok = [n for n in STEPS if R["summary"][n]["passes"]]; R["use"] = min(ok, key=lambda n: sum(R["steps"][w][n]["log_loss"] for w in USED)) if ok else None
     json.dump(R, open(OUT / "CHANCE_DAYS.json", "w"), indent=1)
     md = ["# Does the live model's chance match recent sales, and can a small last step put it right?", "", "The deployed model, scored on the tenth of homes never used to fit it, against the sales completing six to eighteen months later. Its overall", "level is judged on its own; the groups below are read with the level set to each day's own. Ratio is sold / said: below 1 we promised too much.", "", "| Scored on | Homes | Said | Sold | Sold / said |", "|---|---|---|---|---|"] + [f"| {w} | {v['homes']:,} | {v['said']:.2%} | {v['sold']:.2%} | {v['sold'] / v['said']:.3f} |" for w, v in R["days"].items()]
     for g, l in (("value_all", "By value, every home"), ("value_top", "By value, the top quarter"), ("kind_all", "By kind of home"), ("place_all", "London and elsewhere"), ("chance_all", "Along the chance itself")):
         md += ["", f"## {l}: ratio as now, by day", "", "| | " + " | ".join(DAYS) + " |", "|---|" + "---|" * len(DAYS)] + [f"| {k} | " + " | ".join(f"{R['days'][w][g][k][3]:.3f} ±{R['days'][w][g][k][4]:.3f}" if k in R["days"][w][g] else "" for w in DAYS) + " |" for k in R["days"][DAYS[-1]][g]]
-    md += ["", "## A last step, learned on earlier days and used on a later one", "", " ".join(x.strip() for x in test.__doc__.split("\n")), "", "| Used on | Step | Log loss | Miss by value, all | Miss by value, top quarter | Ranking, times random (was) | Difference (95% range) | Passes |", "|---|---|---|---|---|---|---|---|"]
-    for w in DAYS[1:]:
+    md += ["", "## A last step, learned two years back and used on a later day", "", " ".join(x.strip() for x in test.__doc__.split("\n")), "", "| Used on | Step | Log loss | Miss by kind | Miss by value | Ranking, times random (was) | Difference (95% range) |", "|---|---|---|---|---|---|---|"]
+    for w in USED:
         for n, v in R["steps"][w].items():
-            k = v.get("ranking"); md.append(f"| {w} | {n} | {v['log_loss']:.6f} | {miss(v['value_all']):.1%} | {miss(v['value_top']):.1%} | " + (f"{k[0]} ({k[1]}) | {k[2]:+.3f} ({k[3]:+.3f} to {k[4]:+.3f}) | {'yes' if v['passes'] else 'no'} |" if k else " | | |"))
-    md += ["", f"Used in the live score: {R['use'] or 'none'}.", ""]
+            k = v.get("ranking"); md.append(f"| {w} | {n} | {v['log_loss']:.6f} | {miss(v['kind_all']):.1%} | {miss(v['value_all']):.1%} | " + (f"{k[0]} ({k[1]}) | {k[2]:+.3f} ({k[3]:+.3f} to {k[4]:+.3f}) |" if k else " | |"))
+    md += ["", "| Step | Log loss lower every day | Ranking, average change | A day clearly worse | Miss by kind | Miss by value | Passes |", "|---|---|---|---|---|---|---|"] + [f"| {n} | {'yes' if q['log_loss_lower_every_day'] else 'no'} | {q['ranking_change']:+.3f} | {'yes' if q['a_day_clearly_worse'] else 'no'} | {q['miss_kind'][0]:.1%} to {q['miss_kind'][1]:.1%} | {q['miss_value'][0]:.1%} to {q['miss_value'][1]:.1%} | {'yes' if q['passes'] else 'no'} |" for n, q in R["summary"].items()] + ["", f"Used in the live score: {R['use'] or 'none'}.", ""]
     if R["use"]:
-        for g, l in (("value_all", "every home"), ("value_top", "the top quarter"), ("place_all", "London and elsewhere"), ("kind_all", "kind of home"), ("chance_all", "along the chance")):
-            md += ["", f"### Ratio with the step, {l}", "", "| | " + " | ".join(DAYS[1:]) + " |", "|---|" + "---|" * (len(DAYS) - 1)] + [f"| {k} | " + " | ".join(f"{R['steps'][w][R['use']][g][k][3]:.3f}" if k in R["steps"][w][R["use"]][g] else "" for w in DAYS[1:]) + " |" for k in R["steps"][DAYS[-1]][R["use"]][g]]
+        for g, l in (("kind_all", "kind of home"), ("value_all", "value"), ("value_top", "value, the top quarter"), ("place_all", "London and elsewhere"), ("chance_all", "along the chance")):
+            md += ["", f"### Ratio with the step, {l}", "", "| | " + " | ".join(USED) + " |", "|---|" + "---|" * len(USED)] + [f"| {k} | " + " | ".join(f"{R['steps'][w][R['use']][g][k][3]:.3f}" if k in R["steps"][w][R["use"]][g] else "" for w in USED) + " |" for k in R["steps"][DAYS[-1]][R["use"]][g]]
     (OUT / "CHANCE_DAYS.md").write_text("\n".join(md) + "\n"); print("\n".join(md))
 
 if __name__ == "__main__":

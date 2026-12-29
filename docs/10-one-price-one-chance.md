@@ -24,6 +24,20 @@ postcode districts, sales did not rise where prices rose faster (1997 to 2025), 
 offered more than the going rate, whose next home costs no more than before. The only outside figure found is second hand:
 owners who named a price on Zillow's old "Make Me Move" asked about 17% over its estimate.
 
+## The national level moves with the market
+
+The live model, scored on three past days it had never seen, against the sales that followed (`chance_days.py`):
+
+| Scored on | We said | Sold | Sold / said |
+|---|---|---|---|
+| 1 October 2022 | 3.87% | 2.89% | 0.75 |
+| 1 October 2023 | 3.48% | 3.65% | 1.05 |
+| 1 October 2024 | 3.30% | 3.29% | 1.00 |
+
+October 2022 was the week mortgage rates jumped. The model reads the sales already made, so it cannot see a turn coming: in a
+year like that, about a quarter fewer homes sell than it says, everywhere alike. Who is likelier than whom holds up; how many
+in all is only as steady as the market. A campaign forecast should be read with that in mind, and the first replies put it right.
+
 ## How real offers would settle it
 
 Each card in a first mailing gets one of three prices at random: the predicted price, 10% over, 20% over. The replies
