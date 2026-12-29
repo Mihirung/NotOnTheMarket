@@ -378,6 +378,16 @@ python research/src/home_place.py test       # the test, then the model that is 
 python research/src/home_place.py place      # every address (refresh.sh, when there are new sales)
 ```
 
+Does the chance we show match what happened? `chance_check.py` reads sold against said by kind of home in 2017 and 2018, and
+`chance_days.py` does it for the deployed model on 1 October of 2019 to 2024. The overall level moves with the market, by a
+quarter at worst. Leans by value and type of home come and go, and no correction for them survived its test. The few chances
+over 10% are eased, which did (`outputs/signals/CHANCE_CHECK.md`, `CHANCE_DAYS.md`, `CHANCE_TAIL.md`).
+
+```bash
+python research/src/chance_days.py day 2024-10-01   # score one past day (4 minutes, 9 GB); then: test
+python research/src/chance_days.py tail             # the highest chances; writes lab/chance_tail.json, used by export_site_v5.py
+```
+
 Every home also carries its floor area and plot (`home_size.py`). Floor areas come from energy certificates and plots from
 the Land Registry's registered outlines, measured once for all 318 councils. A home we can place on its own house shows its
 own figures. One narrowed to a few properties takes its sizes from those, each counted by how likely it is; the rest are

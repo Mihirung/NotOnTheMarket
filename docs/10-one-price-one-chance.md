@@ -42,6 +42,17 @@ The model reads the sales already made, so it cannot see a turn coming. In a typ
 at a turn, by a fifth to a quarter, everywhere alike. Who is likelier than whom holds up; how many in all is only as steady as
 the market. A campaign forecast should be read with that in mind, and the first replies put it right.
 
+## Is the chance right for each kind of home?
+
+Checked on 2017 to 2024, with each year's overall level set aside (`CHANCE_CHECK.md`, `CHANCE_DAYS.md`):
+
+- **By value and type of home:** in any one year a group can be 10 to 20% off, but the lean comes and goes with the market.
+  Dear homes sold more than we said in 2019, less in 2017, 2018 and 2024. Corrections learned from earlier years made later
+  years no better, so none is used.
+- **The very highest chances:** homes given 20 to 30% sold 16.5% of the time. This one recurs, so chances above 10% are now
+  eased (`CHANCE_TAIL.md`): 20% becomes about 15%, 30% about 20%. About 63,000 of 15.8 million homes are touched, a little at
+  10%, more above.
+
 ## How real offers would settle it
 
 Each card in a first mailing gets one of three prices at random: the predicted price, 10% over, 20% over. The replies

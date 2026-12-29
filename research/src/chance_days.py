@@ -11,7 +11,11 @@ only on days at least two years before the one it is used on, whose outcomes wer
 
     python research/src/chance_days.py day 2024-10-01    scores one day; writes data/panel3/chance_<day>.npz        (4 minutes, 9 GB)
     python research/src/chance_days.py test              writes outputs/signals/CHANCE_DAYS.json and .md             (5 minutes)
-    python research/src/chance_days.py fit               the step the live score uses (export_site_v5.py), if one passed: lab/chance_step.txt
+    python research/src/chance_days.py tail              the highest chances alone; writes lab/chance_tail.json (used by export_site_v5.py)
+                                                         and outputs/signals/CHANCE_TAIL.md                           (a minute)
+
+The second try failed too: detached homes were under-promised in 2019 and over-promised after. No step by value or kind is used.
+What does recur is that the few homes given over 15% sell less often than that, and `tail` eases them.
 """
 import datetime as dt
 import json
@@ -26,7 +30,7 @@ LAB, OUT, PANEL = Path("research/outputs/lab"), Path("research/outputs/signals")
 DAYS = [f"{y}-10-01" for y in range(2019, 2025)]
 USED = DAYS[2:]                                         # each step is learned on the days two years or more before
 LONDON = ["E", "EC", "N", "NW", "SE", "SW", "W", "WC"]
-MODEL = LAB / "chance_step.txt"
+ABOVE, TAIL = .10, LAB / "chance_tail.json"
 
 
 def day(when):
@@ -61,17 +65,26 @@ def by_value(d, district):
     v = np.log(d.value.clip(30_000, 5_000_000)); d["v_nat"] = v - v.median(); d["v_here"] = v - v.groupby(district).transform("median"); return v
 
 
-def fit():
-    """The step the live score uses, learned on every day held, if the test passed."""
-    r = json.load(open(OUT / "CHANCE_DAYS.json")); assert r["use"] in STEPS, "no step passed its test"; D = [read(w) for w in DAYS]; old = pd.concat([d.assign(o=logit(level(d.lp.to_numpy(), d.y.mean()))) for d in D], ignore_index=True)
-    m = lgb.train(PAR, lgb.Dataset(old[STEPS[r["use"]]], old.y, init_score=old.o), ROUNDS); m.save_model(str(MODEL)); print("fitted on", f"{len(old):,}", "homes:", STEPS[r["use"]])
+def ease(lp, spec):
+    """Log-odds with the part above `above` drawn in: nothing changes below it, and who is ahead of whom never does."""
+    k = logit(spec["above"]); return np.where(lp > k, k + spec["slope"] * (lp - k), lp)
 
 
-def corrected(out):
-    """The live table's chances (export_site_v5.py score) put right by value, their national mean unchanged: the level is judged elsewhere."""
-    m = lgb.Booster(model_file=str(MODEL)); p = out.p_sale.to_numpy().astype(float); d = pd.DataFrame({"lp": logit(np.clip(p, 1e-6, 1 - 1e-6)), "value": out.est_value.to_numpy(), "kind": out.ptype.astype(str).map({"D": 0, "S": 1, "T": 2, "F": 3}).to_numpy(), "tenure": out.tenure.to_numpy()})
-    names = out.postcode.cat.categories.astype(str); out_of = pd.factorize(names.str.rsplit(" ", n=1).str[0]); d["district"] = out_of[0][out.postcode.cat.codes]; area = np.asarray(out_of[1].str.extract(r"^([A-Z]+)")[0]); d["london"] = np.isin(area, LONDON)[d.district].astype(int)
-    by_value(d, d.district); raw = d.lp.to_numpy() + np.concatenate([m.predict(d[m.feature_name()][i:i + 2_000_000], raw_score=True, num_threads=4) for i in range(0, len(d), 2_000_000)]); return level(raw, p.mean()).astype("float32")
+def tail():
+    """The very highest chances, eased. One number, the slope of the log-odds above 10%, learned on the days two years or more before and used on
+    1 October 2021 to 2024. It passes if the fit above 10% is better on every one of the four; then it is learned again on all six and used."""
+    from scipy.optimize import minimize_scalar
+    T = {}
+    for w in DAYS:
+        d = read(w); e = level(d.lp.to_numpy(), d.y.mean()); m = e >= ABOVE; T[w] = (logit(e[m]), d.y.to_numpy()[m])
+    P = lambda x, b: 1 / (1 + np.exp(-ease(x, {"above": ABOVE, "slope": b}))); loss = lambda b, ws: -sum(float((y * np.log(P(x, b)) + (1 - y) * np.log(1 - P(x, b))).sum()) for x, y in (T[w] for w in ws)); learn = lambda ws: float(minimize_scalar(loss, bounds=(0, 2), args=(ws,), method="bounded").x)      # noqa: E731
+    R = {"above": ABOVE, "days": {}}; bands = [(ABOVE, .15), (.15, .20), (.20, .30), (.30, 1)]
+    for w in USED:
+        b = learn([x for x in DAYS if int(x[:4]) <= int(w[:4]) - 2]); x, y = T[w]; R["days"][w] = {"slope": round(b, 3), "fit_change": round(loss(b, [w]) - loss(1, [w]), 2), "homes": len(y), "sold": round(float(y.mean()), 4), "said": round(float(P(x, 1).mean()), 4), "eased": round(float(P(x, b).mean()), 4)}
+    R["passes"] = all(v["fit_change"] < 0 for v in R["days"].values()); R["slope"] = round(learn(DAYS), 3); X, Y = (np.concatenate([T[w][i] for w in DAYS]) for i in (0, 1)); e = P(X, 1)
+    R["bands"] = {f"{a:.0%} to {b:.0%}" if b < 1 else f"over {a:.0%}": [int(q.sum()), round(float(Y[q].mean()), 4), round(float(1.96 * np.sqrt(Y[q].mean() * (1 - Y[q].mean()) / q.sum())), 4), round(float(e[q].mean()), 4), round(float(P(X[q], R["slope"]).mean()), 4)] for a, b in bands for q in [(e >= a) & (e < b)]}
+    json.dump(R, open(TAIL, "w"), indent=1); md = ["# The very highest chances, eased", "", " ".join(x.strip() for x in tail.__doc__.split("\n")), "", "| Used on | Slope learned before | Homes over 10% | Sold | We said | Eased | Fit (below 0 is better) |", "|---|---|---|---|---|---|---|"] + [f"| {w} | {v['slope']} | {v['homes']:,} | {v['sold']:.1%} | {v['said']:.1%} | {v['eased']:.1%} | {v['fit_change']} |" for w, v in R["days"].items()] + ["", f"Learned on all six days the slope is {R['slope']}:", "", "| We said | Homes | Sold (95% margin) | Said, on average | Eased |", "|---|---|---|---|---|"] + [f"| {k} | {n:,} | {a:.1%} (±{m:.1%}) | {b:.1%} | {c:.1%} |" for k, (n, a, m, b, c) in R["bands"].items()] + ["", f"Passes: {'yes' if R['passes'] else 'no'}. chance_check.py's 2017 and 2018, not used here, lean the same way: 614 homes over 15%, 17.0% said, 11.9% sold.", "Homes with a notice keep the whole of the notice's effect: only the first model's part is eased.", ""]
+    (OUT / "CHANCE_TAIL.md").write_text("\n".join(md)); print("\n".join(md))
 
 
 def read(when):
@@ -135,4 +148,4 @@ def test():
     (OUT / "CHANCE_DAYS.md").write_text("\n".join(md) + "\n"); print("\n".join(md))
 
 if __name__ == "__main__":
-    {"day": lambda: [day(d) for d in sys.argv[2:]], "test": lambda: test(), "fit": lambda: fit()}[sys.argv[1]]()
+    {"day": lambda: [day(d) for d in sys.argv[2:]], "test": lambda: test(), "tail": lambda: tail()}[sys.argv[1]]()

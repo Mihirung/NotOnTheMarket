@@ -160,7 +160,7 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
     """Every currently owned home in England and Wales, scored in batches.
 
     With `second_json` the model's prediction is passed through a second step, which adds to its log-odds:
-    p_sale is then the second step's figure and p_year keeps the model's own. notice_step.py's
+    p_sale is then the second step's figure and p_year keeps the model's own, as it came. notice_step.py's
     lab_second_notice.json adds the Gazette notices and keeps the calendar-year meaning; stack_late.py's
     lab_second.json aims at homes not yet on the market (a sale completing between July and June)."""
     import lightgbm as lgb
@@ -196,6 +196,11 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
         known = {"first_step", "tenure"} | {c for f in row_fams for c in SG.ROW_FAMILIES[f]["columns"]}
         assert all(b.feature_name() == cols for b, cols, _ in second) and set(sj["columns"]) <= known, "the second step's columns are not all known"
     lookups = {f: SG.lookup(f, panel.pc_names) for f in fams if f not in SG.TIME_VARYING and f not in SG.ROW_FAMILIES}
+    # the few very high chances come true less often than the model says: they are drawn in (chance_days.py tail,
+    # outputs/signals/CHANCE_TAIL.md). Nothing under 10% moves, and among homes without a notice the order stays as it was.
+    import chance_days as CD
+    tail = json.load(open(CD.TAIL)) if label == "late" and CD.TAIL.exists() else {"passes": False}
+    ease = (lambda lp: CD.ease(lp, tail)) if tail["passes"] else (lambda lp: lp)
     s_all = np.nonzero(~panel.sold & (panel.ptype >= 0))[0]
     parts = []
     for a in range(0, len(s_all), batch):
@@ -203,8 +208,8 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
         t = np.full(len(s), year, dtype="int32")
         p = bst.predict(full_features(panel, s, t, fams, lookups), num_threads=4)
         p_year = p; flag = np.zeros(len(s), bool)
+        lp = np.clip(p, 1e-6, 1 - 1e-6); lp = np.log(lp / (1 - lp)); raw = 0.0
         if second is not None:                        # the columns as the second step was fitted on them (stored at half precision)
-            lp = np.clip(p, 1e-6, 1 - 1e-6); lp = np.log(lp / (1 - lp))
             have = {"first_step": lp, "tenure": (year - panel.year[s]).astype("float64")}
             for f in row_fams:
                 R = np.clip(SG.row_features(f, panel, s, t), -6e4, 6e4).astype("float16").astype("float32")
@@ -218,7 +223,7 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
             for c in sj["columns"]:                       # a home with a notice: scored, but never shown as an example
                 if c.startswith("notice_") and c.endswith("_months"):
                     flag |= np.isfinite(have[c])
-            p = 1 / (1 + np.exp(-(lp + raw)))             # the second step adds to the first step's log-odds
+        p = 1 / (1 + np.exp(-(ease(lp) + raw)))           # the second step adds to the first step's log-odds
         d, byi = panel.oc[s], panel.year[s] - Y0
         est = panel.price[s] * panel.d_med[d, P2.NY - 1] / np.maximum(panel.d_med[d, byi], 1)
         parts.append(pd.DataFrame({
@@ -231,10 +236,6 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
     out["postcode"] = pd.Categorical.from_codes(out.pc.to_numpy(), categories=pd.Index(panel.pc_names).astype(str))
     out = out.drop(columns="pc"); out["unseen"] = False
     n_notice = int(out.notice.sum())                      # scored homes with a notice, before any others are added
-    if label == "late" and (Path(deploy_json).parent / "chance_step.txt").exists():      # the chance put right by value (outputs/signals/CHANCE_DAYS.json)
-        import chance_days as CD
-        was = out.p_sale.to_numpy(); out["p_sale"] = CD.corrected(out)
-        print(f"chances put right by value: mean {was.mean():.5f} to {out.p_sale.mean():.5f}, moved by {np.abs(out.p_sale / was - 1).median():.1%} for the middle home", flush=True)
     if second is not None and "NOTICE" in row_fams:       # homes named in a notice that the sale records do not hold
         import notice_signals as NS
         spec = Path(deploy_json).parent / ("notice_unseen_late.json" if label == "late" else "notice_unseen.json")
