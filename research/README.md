@@ -506,4 +506,6 @@ are looked up by postcode when a model is trained or scored.
 house-by-house views; `like_this_house_rank.py` adds map measures to the shortlist; `window_match.py` measures the finalists
 from their own windows on the 1 m survey; `like_this_house_final.py` scores them. The weights are ours, not learnt.
 `window_viewshed.py` works out every square metre one house's windows can see, and `viewshed_relief.py` turns that into a
-watertight file for a resin printer. Each script's opening note says how to run it.
+watertight file for a resin printer, with a flat sea or, given a grid from `seabed_grid.py`, with the seabed in relief. That
+grid is EMODnet's open one, about 115 m between depths, wherever no finer survey file is given to it. Each script's opening
+note says how to run it.

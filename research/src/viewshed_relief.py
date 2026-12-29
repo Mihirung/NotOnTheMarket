@@ -2,11 +2,15 @@
 
 The model is one height map, so it is a closed solid by construction. Land the
 windows can see keeps its real shape, with its trees and buildings, and stands
-proud; land they cannot see is smoothed and set lower. The sea is flat, with the
-water in sight a fraction higher than the water that is hidden, so the reach of
-the view shows as a fan. The house is drawn larger than life so it can be found.
+proud; land they cannot see is bare ground, plain and set a little lower. The sea
+is flat, with the water in sight a fraction higher than the water that is hidden,
+so the reach of the view shows as a fan. Given a grid of depths, the sea is taken
+away and the seabed is shown instead, as it is: the fan is left off it, because its
+straight edges read as stray lines across the channels. The house is drawn larger
+than life so it can be found.
 
-Usage: python viewshed_relief.py <work dir> <out.stl> [target triangles]
+Usage: python viewshed_relief.py <work dir> <out.stl> [target triangles] [seabed .npy]
+The seabed file is metres above the survey datum (so negative), 1 m grid, no gaps.
 Work dir holds z.npy, dtm.npy (cm, int16, 1 m), masks.npz, seen_n.npy, house.py.
 """
 import struct
@@ -23,11 +27,11 @@ WIN = (180_300, 186_900, 30_750, 34_100)              # what the model covers: w
 WIDE, PITCH = 208.0, 0.1                              # model width and height-map step, mm
 MM = WIDE / (WIN[1] - WIN[0])                         # millimetres per metre on the ground: 1 to 31,730
 UP, UP_TOP = 3.0, 2.0                                 # heights: land three times true, trees and buildings twice
-SHORE, STEP, HIDDEN_SEA = 0.95, 0.45, 0.30            # mm: land above sea, seen above unseen, seen sea above unseen
+SHORE, STEP, HIDDEN_SEA = 0.95, 0.35, 0.30            # mm: land above sea, seen above unseen, seen sea above unseen
 BASE = 5.0                                            # mm below the sea
 STRIP, FRONT = 7.5, 2.0                               # name strip: depth, and thickness left at the front edge
 HOUSE, CASTLE = 7.0, 2.2                              # drawn this many times life size, so they can be found
-HATCH = (0.75, 0.16)                                  # mm: spacing and depth of the engraver's shading on land out of sight
+UP_BED, BED_BASE = 5.0, 8.0                           # with a seabed: depths five times true, thicker base
 NAME = "FORT HOUSE  ·  ST MAWES"
 
 
@@ -65,32 +69,36 @@ def lettering(nx, ny):
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
 
 
-def heights(D):
+def heights(D, bed=None):
     sys.path.insert(0, D); import house as Hh
     z = np.load(D + "/z.npy").astype("float32") / 100; g = np.load(D + "/dtm.npy").astype("float32") / 100
     m = np.load(D + "/masks.npz"); sea = np.unpackbits(m["sea"])[:z.size].reshape(z.shape).astype(bool)
     seen = np.load(D + "/seen_n.npy") > 0
     g = np.where(sea, 0, np.maximum(g, 0)); above = np.where(sea, 0, np.clip(z - g, 0, 40))
-    land = tidy(to_model(~sea) > .5, 1, 250)
+    coast = ndi.gaussian_filter(to_model(~sea), 1.8); land = tidy(coast > .5, 1, 250)      # the shoreline rounded to what a printer can show
     G = to_model(g); A = to_model(above)
     # what is seen, as a share of each model cell of its own kind
     wl = to_model(~sea); ws = to_model(sea)
     sl = to_model(seen & ~sea) / np.maximum(wl, .05); ss = to_model(seen & sea) / np.maximum(ws, .05)
-    S_land = tidy((ndi.gaussian_filter(sl, .6) > .45) & land, 2, 30) & land
+    S_land = tidy((ndi.gaussian_filter(sl, 1) > .45) & land, 3, 90) & land
     S_sea = tidy((ndi.gaussian_filter(ss, 1.2) > .5) & ~land, 7, 900) & ~land
     A = ndi.gaussian_filter(A, .55)
     A = np.minimum(A, ndi.grey_opening(A, footprint=np.ones((5, 5))) + 3.0)               # nothing thinner than 0.5 mm stands more than 0.2 mm proud
     A = np.minimum(A, 14)
-    smooth = ndi.gaussian_filter(np.where(land, G, 0), 4) / np.maximum(ndi.gaussian_filter(land.astype("float32"), 4), .15)
-    soft = lambda m: np.clip((ndi.gaussian_filter(m.astype("float32"), 1.1) - .5) * 1.9 + .5, 0, 1)      # clean edges, two or three steps wide
+    smooth = ndi.gaussian_filter(np.where(land, G, 0), 2) / np.maximum(ndi.gaussian_filter(land.astype("float32"), 2), .15)
+    soft = lambda m, r=1.1: np.clip((ndi.gaussian_filter(m.astype("float32"), r) - .5) * 1.9 + .5, 0, 1)      # clean edges, two or three steps wide
     near = ndi.distance_transform_edt(~land, return_distances=False, return_indices=True); fill = lambda a: a[near[0], near[1]]
-    ny, nx = land.shape; row, col = np.mgrid[0:ny, 0:nx]
-    line = .5 + .5 * np.cos(2 * np.pi * (row + col * .45) * PITCH / np.hypot(1, .45) / HATCH[0])
-    unseen = SHORE - STEP + UP * MM * smooth - HATCH[1] * np.clip(line * 2 - .7, 0, 1)
+    unseen = SHORE - STEP + UP * MM * smooth
     real = SHORE + UP * MM * G + UP_TOP * MM * A
-    ws_ = soft(S_land | ~land) ; ground = fill(unseen) * (1 - ws_) + np.where(land, real, fill(np.where(S_land, real, SHORE))) * ws_
-    wsea = soft(S_sea | land); water = -HIDDEN_SEA * (1 - wsea)
-    wl_ = soft(land); h = (water * (1 - wl_) + ground * wl_).astype("float32")
+    ws_ = soft(S_land | ~land, 2.6); ground = fill(unseen) * (1 - ws_) + np.where(land, real, fill(np.where(S_land, real, SHORE))) * ws_
+    wsea = soft(S_sea | land, 8); wsea = wsea * wsea * (3 - 2 * wsea)                       # an S-shaped slope about 1 mm wide: a sharp step here read as lines ruled across the water
+    if bed is None:
+        water = -HIDDEN_SEA * (1 - wsea)
+    else:
+        B = np.minimum(to_model(np.where(sea, np.minimum(np.load(bed), 0), 0)) / np.maximum(ws, .05), 0)
+        off = ndi.distance_transform_edt(ws < .5, return_distances=False, return_indices=True); B = np.where(ws < .5, B[off[0], off[1]], B)
+        water = UP_BED * MM * ndi.gaussian_filter(B, .6)
+    wl_ = np.clip((ndi.gaussian_filter(np.where(land == (coast > .5), coast, land), 1.2) - .5) * 1.7 + .5, 0, 1); wl_ = wl_ * wl_ * (3 - 2 * wl_); h = (water * (1 - wl_) + ground * wl_).astype("float32")
     # the house, HOUSE times life size, on level ground: a plain gabled bungalow with its entrance wing
     ny, nx = h.shape; X = WIN[0] + np.arange(nx) * PITCH / MM; Y = WIN[3] - np.arange(ny) * PITCH / MM
     dx, dy = np.meshgrid(X - Hh.C[0], Y - Hh.C[1]); al = (dx * Hh.FWD[0] + dy * Hh.FWD[1]) / HOUSE; ac = -(dx * Hh.LEFT[0] + dy * Hh.LEFT[1]) / HOUSE
@@ -105,7 +113,7 @@ def heights(D):
     ring = np.hypot(al / (Hh.L / 2 + 1.6), ac / (Hh.W / 2 + 1.6)); t = np.clip((1.5 - ring) / .45, 0, 1); t = t * t * (3 - 2 * t)      # the slope eased up to a level garden
     h = np.where(cast, h, h * (1 - t) + (r0 + 0.12) * t)
     edge = np.minimum(Hh.L / 2 - np.abs(al), Hh.W / 2 - np.abs(ac)); notch = np.maximum(Hh.W * .08 - ac, al + Hh.L * .31)
-    inb = np.clip(np.minimum(edge, notch) * HOUSE * MM / (1.5 * PITCH) + .5, 0, 1)                      # walls one and a half steps thick, so they print straight
+    inb = np.clip(np.minimum(edge, notch) * HOUSE * MM / (3 * PITCH) + .5, 0, 1)                        # walls three steps thick, so they come out straight and not ribbed
     k = HOUSE * MM
     main = 1 - np.abs(ac + Hh.W * .21) / (Hh.W * .29); side = 1 - np.abs(al + Hh.L * .10) / (Hh.L * .21)
     roof = np.maximum(np.clip(main, 0, 1), np.where(ac > -Hh.W * .21, np.clip(side, 0, 1), 0))
@@ -116,18 +124,19 @@ def heights(D):
                 agree_land=float(((sl > .5) == S_land)[land].mean()), agree_sea=float(((ss > .5) == S_sea)[~land].mean()), top=float(h.max()))
     # the name strip in front of the southern edge
     ns = int(round(STRIP / PITCH)); y = (np.arange(1, ns + 1) / ns)[:, None]
-    slope = -HIDDEN_SEA - (BASE - FRONT - HIDDEN_SEA) * np.clip((y - .1) / .9, 0, 1) * np.ones((1, nx))
+    top = -HIDDEN_SEA if bed is None else min(float(h[-1].min()) - .1, -HIDDEN_SEA)                     # with a seabed the strip starts below it, leaving a cut face
+    slope = top - ((BASE if bed is None else BED_BASE) - FRONT + top) * np.clip((y - .1) / .9, 0, 1) * np.ones((1, nx))
     letters = np.zeros_like(slope); t = int(.13 * ns); letters[t:] = lettering(nx, ns - t)
     slope = slope - .5 * np.clip(letters * 1.4 - .2, 0, 1)
     return np.vstack([h, slope.astype("float32")]), S_land, S_sea, land, info
 
 
-def solid(h):
+def solid(h, base):
     """The height map as a closed solid: top, four walls, flat underside."""
     ny, nx = h.shape; yy, xx = np.mgrid[0:ny, 0:nx]
-    top = np.column_stack([xx.ravel() * PITCH, (ny - 1 - yy.ravel()) * PITCH, h.ravel() + BASE]).astype("float32")
+    top = np.column_stack([xx.ravel() * PITCH, (ny - 1 - yy.ravel()) * PITCH, h.ravel() + base]).astype("float32")
     i = (yy[:-1, :-1] * nx + xx[:-1, :-1]).ravel(); a, b, c, d = i, i + 1, i + nx, i + nx + 1
-    alt = ((yy[:-1, :-1] + xx[:-1, :-1]) % 2).ravel().astype(bool)
+    alt = (np.abs(h[:-1, 1:] - h[1:, :-1]) < np.abs(h[:-1, :-1] - h[1:, 1:])).ravel()                        # each square split along the slope's level line, so steep faces come out smooth and not ribbed
     f = np.concatenate([np.column_stack([a, c, d])[~alt], np.column_stack([a, d, b])[~alt], np.column_stack([a, c, b])[alt], np.column_stack([b, c, d])[alt]])
     ring = np.concatenate([np.arange(nx) + (ny - 1) * nx, np.arange(ny - 2, -1, -1) * nx + nx - 1, np.arange(nx - 2, -1, -1), np.arange(1, ny - 1) * nx])   # anticlockwise from the front left
     n = len(top); low = top[ring].copy(); low[:, 2] = 0; k = len(ring); j = np.arange(k); q = (j + 1) % k
@@ -146,17 +155,18 @@ def write_stl(path, v, f):
 
 if __name__ == "__main__":
     D, out = sys.argv[1:3]
-    h, sl, ss, land, info = heights(D); np.savez_compressed(D + "/relief.npz", h=h, sl=sl, ss=ss, land=land)
-    print({k: round(v, 3) for k, v in info.items()}); print("size mm", (h.shape[1] - 1) * PITCH, (h.shape[0] - 1) * PITCH, h.max() + BASE, "scale 1 to", round(1000 / MM))
-    v, f = solid(h)
+    bed = sys.argv[4] if len(sys.argv) > 4 else None; base = BED_BASE if bed else BASE
+    h, sl, ss, land, info = heights(D, bed); np.savez_compressed(out.replace(".stl", "_relief.npz"), h=h, sl=sl, ss=ss, land=land, base=base)
+    print({k: round(v, 3) for k, v in info.items()}); print("size mm", (h.shape[1] - 1) * PITCH, (h.shape[0] - 1) * PITCH, h.max() + base, "scale 1 to", round(1000 / MM))
+    v, f = solid(h, base)
     import fast_simplification as fs
     want = int(sys.argv[3]) if len(sys.argv) > 3 else 1_200_000
     v, f = fs.simplify(v, f, target_count=want, agg=3)
     v = np.array(v, "float32")
-    for lev in (BASE, BASE - HIDDEN_SEA):                                                  # the sea dead level again, so no print layer shows as a contour on it
-        k = np.abs(v[:, 2] - lev) < .08; v[k, 2] = lev
+    for lev in () if bed else (base, base - HIDDEN_SEA):                                                  # the sea dead level again, so no print layer shows as a contour on it
+        k = np.abs(v[:, 2] - lev) < .012; v[k, 2] = lev
     v = np.asarray(v, "float32"); v, inv = np.unique(np.round(v, 4), axis=0, return_inverse=True); f = inv.ravel()[f]
     f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
     n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); f = f[np.linalg.norm(n, axis=1) > 0]
     write_stl(out, v, f); np.savez_compressed(out.replace(".stl", ".npz"), v=v, f=f); print("triangles", len(f), "corners", len(v))
-    print("solid volume ml", round(float((h + BASE).mean() * (h.shape[1] - 1) * PITCH * (h.shape[0] - 1) * PITCH / 1000), 1))
+    print("solid volume ml", round(float((h + base).mean() * (h.shape[1] - 1) * PITCH * (h.shape[0] - 1) * PITCH / 1000), 1))
