@@ -111,19 +111,54 @@ def heights(D, bed=None):
     return np.vstack([h, slope.astype("float32")]), land, base, info
 
 
-def solid(h, base):
+def tiles(h, tol):
+    """The height map as triangles, large where it is smooth and one step wide where it is not, never out by much more than tol (mm) at any
+    point of the grid. Right triangles halved again and again (Evans, Kirkpatrick and Townsend, 2001), so there are no cracks; the
+    border keeps every point. It saves the thinning step from having to hold the whole grid in memory."""
+    ny, nx = h.shape; k = int(np.ceil(np.log2(max(ny, nx) - 1))); N = 2 ** k; z = np.zeros((N + 1, N + 1), "float32"); z[:ny, :nx] = h
+    E = np.zeros_like(z); E[:ny, 0] = E[:ny, nx - 1] = E[0, :nx] = E[ny - 1, :nx] = np.inf                  # how far out the surface would be without this point, or without any point that needs it
+    for s in 2 ** np.arange(k):
+        t = 2 * s; V, H, C = E[s::t, ::t], E[::t, s::t], E[s::t, s::t]
+        np.maximum(V, np.abs(z[s::t, ::t] - (z[:-1:t, ::t] + z[t::t, ::t]) / 2), out=V); np.maximum(H, np.abs(z[::t, s::t] - (z[::t, :-1:t] + z[::t, t::t]) / 2), out=H)
+        for q in (V[:, :-1], V[:, 1:], H[:-1], H[1:]): np.maximum(C, q, out=C)
+        P = z[::t, ::t]; Q = E[::t, ::t]
+        for i in (0, 1):
+            for j in (0, 1):
+                c = C[i::2, j::2]
+                if not c.size: continue
+                m, n = c.shape; at = lambda A, y, x: A[i + y::2, j + x::2][:m, :n]
+                w, o = (((0, 0), (1, 1)), ((0, 1), (1, 0))) if i == j else (((0, 1), (1, 0)), ((0, 0), (1, 1)))
+                np.maximum(c, np.abs(z[s::t, s::t][i::2, j::2] - (at(P, *w[0]) + at(P, *w[1])) / 2), out=c)
+                if t < N:
+                    for y, x in o: r = at(Q, y, x); np.maximum(r, c, out=r)
+    W = N + 1; T = np.array([[N * W + N, 0, N * W], [0, N * W + N, N]], "int64"); done = []; E = E.ravel()
+    for _ in range(2 * k):
+        T = T[(T.min(1) // W < ny - 1) & ((T % W).min(1) < nx - 1)]; m = (T[:, 0] + T[:, 1]) // 2; cut = E[m] > tol; done.append(T[~cut]); T = T[cut]; m = m[cut]
+        T = np.concatenate([np.column_stack([T[:, 2], T[:, 0], m]), np.column_stack([T[:, 1], T[:, 2], m])])
+    done.append(T); T = np.concatenate(done); T = T[(T.max(1) // W < ny) & ((T % W).max(1) < nx)]
+    return (T // W) * nx + T % W
+
+
+def solid(h, base, tol=0.004):
     """The height map as a closed solid: top, four walls, flat underside."""
-    ny, nx = h.shape; yy, xx = np.mgrid[0:ny, 0:nx]
-    top = np.column_stack([xx.ravel() * PITCH, (ny - 1 - yy.ravel()) * PITCH, h.ravel() + base]).astype("float32")
-    i = (yy[:-1, :-1] * nx + xx[:-1, :-1]).ravel(); a, b, c, d = i, i + 1, i + nx, i + nx + 1
-    alt = (np.abs(h[:-1, 1:] - h[1:, :-1]) < np.abs(h[:-1, :-1] - h[1:, 1:])).ravel()                        # each square split along the slope's level line, so steep faces come out smooth and not ribbed
-    f = np.concatenate([np.column_stack([a, c, d])[~alt], np.column_stack([a, d, b])[~alt], np.column_stack([a, c, b])[alt], np.column_stack([b, c, d])[alt]])
-    ring = np.concatenate([np.arange(nx) + (ny - 1) * nx, np.arange(ny - 2, -1, -1) * nx + nx - 1, np.arange(nx - 2, -1, -1), np.arange(1, ny - 1) * nx])   # anticlockwise from the front left
+    ny, nx = h.shape; f = tiles(h, tol); use = np.zeros(ny * nx, bool); use[f.ravel()] = True; new = np.cumsum(use) - 1; g = np.flatnonzero(use); f = new[f]
+    top = np.column_stack([g % nx * PITCH, (ny - 1 - g // nx) * PITCH, h.ravel()[g] + base]).astype("float32"); print("triangles before thinning", len(f), flush=True)
+    ring = new[np.concatenate([np.arange(nx) + (ny - 1) * nx, np.arange(ny - 2, -1, -1) * nx + nx - 1, np.arange(nx - 2, -1, -1), np.arange(1, ny - 1) * nx])]   # anticlockwise from the front left
     n = len(top); low = top[ring].copy(); low[:, 2] = 0; k = len(ring); j = np.arange(k); q = (j + 1) % k
     mid = np.array([[top[:, 0].mean(), top[:, 1].mean(), 0]], "float32")
     walls = np.concatenate([np.column_stack([ring[j], n + j, n + q]), np.column_stack([ring[j], n + q, ring[q]])])
     under = np.column_stack([np.full(k, n + k), n + q, n + j])
     return np.vstack([top, low, mid]), np.concatenate([f, walls, under]).astype("int32")
+
+
+def close_up(v, f, sea=None):
+    """Corners that meet made one, and empty and folded triangles dropped. The sea is made dead level again, so no print layer shows on it as a contour."""
+    v = np.array(v, "float32")
+    if sea is not None: v[np.abs(v[:, 2] - sea) < .012, 2] = sea
+    v, inv = np.unique(np.round(v, 4), axis=0, return_inverse=True); f = inv.ravel()[f]
+    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
+    n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); f = f[np.linalg.norm(n, axis=1) > 0]
+    _, i, c = np.unique(np.sort(f, 1), axis=0, return_inverse=True, return_counts=True); return v, f[c[i.ravel()] == 1]                # two triangles back to back are a fold with no thickness: both go, and the surface closes behind them
 
 
 def write_stl(path, v, f):
@@ -134,7 +169,7 @@ def write_stl(path, v, f):
 
 
 if __name__ == "__main__":
-    D, out = sys.argv[1:3]; want = int(sys.argv[3]) if len(sys.argv) > 3 else 2_400_000
+    D, out = sys.argv[1:3]; want = int(sys.argv[3]) if len(sys.argv) > 3 else 2_600_000
     bed = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] != "-" else None; PITCH = float(sys.argv[5]) if len(sys.argv) > 5 else PITCH
     h, land, base, info = heights(D, bed); np.savez_compressed(out.replace(".stl", "_relief.npz"), h=h, land=land, base=base, pitch=PITCH)
     print({k: round(v, 3) for k, v in info.items()}); print("size mm", round((h.shape[1] - 1) * PITCH, 2), round((h.shape[0] - 1) * PITCH, 2), round(float(h.max() + base), 2), "scale 1 to", round(1000 / MM), "base", base)
@@ -142,11 +177,6 @@ if __name__ == "__main__":
     if want == 0: sys.exit()
     v, f = solid(h, base); del land
     import fast_simplification as fs
-    v, f = fs.simplify(v, f, target_count=want, agg=3)
-    v = np.array(v, "float32")
-    for lev in () if bed else (base,):                                                  # the sea dead level again, so no print layer shows as a contour on it
-        k = np.abs(v[:, 2] - lev) < .012; v[k, 2] = lev
-    v = np.asarray(v, "float32"); v, inv = np.unique(np.round(v, 4), axis=0, return_inverse=True); f = inv.ravel()[f]
-    f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
-    n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]); f = f[np.linalg.norm(n, axis=1) > 0]
+    for agg in (3, 6):                                                                 # gently first; harder only if that leaves too many
+        if len(f) > want: v, f = close_up(*fs.simplify(v, f, target_count=want, agg=agg), None if bed else base)
     write_stl(out, v, f); np.savez_compressed(out.replace(".stl", ".npz"), v=v, f=f); print("triangles", len(f), "corners", len(v))

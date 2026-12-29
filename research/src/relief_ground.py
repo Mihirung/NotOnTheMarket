@@ -13,6 +13,7 @@ import zipfile
 
 import geopandas as gpd
 import numpy as np
+from scipy import ndimage as ndi
 import rasterio
 import shapely
 from rasterio import features
@@ -33,6 +34,16 @@ def tiles(name, key, D, Z):
     np.save(p, A); return A
 
 
+def no_false_land(first, sea):
+    """Small islands on the map where the survey saw nothing but level water, joined to the water round them."""
+    lab, n = ndi.label(~sea); area = np.bincount(lab.ravel(), minlength=n + 1); sea = sea.copy()
+    for k, w in enumerate(ndi.find_objects(lab), 1):
+        if area[k] > 5000: continue
+        w = tuple(slice(max(q.start - 6, 0), q.stop + 6) for q in w); here = lab[w] == k; z = np.asarray(first[w]) / 100; lo, mid, hi = np.percentile(z[here], (2, 50, 98)); round_about = np.median(z[(lab[w] == 0)])
+        if hi - lo < .3 and abs(mid - round_about) < .2: sea[w] |= here
+    print("not land after all:", int((lab > 0).sum() - (~sea).sum()), "square metres"); return sea
+
+
 if __name__ == "__main__":
     D, Z, C = sys.argv[1:4]; tiles("fz", "first_return", D, Z); g = tiles("dtm", "_dtm_", D, Z)
     box = shapely.box(E0, N1 - NY, E0 + NX, N1)
@@ -45,4 +56,5 @@ if __name__ == "__main__":
         return features.rasterize(((x, 1) for x in out), out_shape=(NY, NX), transform=from_origin(E0, N1, 1, 1), fill=0, dtype="uint8").astype(bool)
     tide = layer("TidalWater"); bld = layer("Building", "ImportantBuilding"); sea = tide & (g < 40)
     print("sea", round(float(sea.mean()), 3), "buildings", round(float(bld.sum() / 1e6), 3), "km2; land with no survey", int((~tide & (g == -32768)).sum()))
+    sea = no_false_land(np.load(D + "/fz.npy", mmap_mode="r"), sea)
     np.savez_compressed(D + "/masks.npz", sea=np.packbits(sea), bld=np.packbits(bld))
