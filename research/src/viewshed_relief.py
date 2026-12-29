@@ -27,6 +27,7 @@ UP = 2.5                                              # heights and depths again
 SHORE = 0.3                                           # mm: with a level sea, the lowest land stands this far above it so that the coast can be seen
 BASE, LEAST = 5.0, 2.2                                # mm below the sea; and, with a seabed, below its deepest point
 STRIP, FRONT = 7.5, 2.0                               # name strip: depth, and thickness left at the front edge
+TALLEST = 70.0                                        # metres: above the tallest crane; anything higher is a bird or a stray return
 BOATS = ((181_604, 32_667),)                          # a ship alongside on the day of the survey: it floats, so it is not a pier
 NAME = "FORT HOUSE  ·  ST MAWES"
 
@@ -76,8 +77,8 @@ def survey(D, floor):
     up = sea & (f > 2.5); lab, n = ndi.label(up); keep = np.zeros(n + 1, bool); keep[np.unique(lab[up & ndi.binary_dilation(~sea, iterations=2)])] = True; keep[0] = False
     for e, nn in BOATS: keep[np.unique(lab[N1 - nn - 60:N1 - nn + 60, e - E0 - 90:e - E0 + 90][:, :175])] = False
     pier = keep[lab]; sea &= ~pier; g = np.where(sea | (g < -300), 0, np.maximum(g, floor)); g[pier] = 0
-    top = np.where(sea | (f < -300), 0, np.clip(f - g, 0, 45)); top[top < .4] = 0                                              # grass and survey noise are not buildings
-    roof = np.unpackbits(m["bld"])[:f.size].reshape(f.shape).astype(bool) & (top > 1.5); top = np.where(roof, ndi.median_filter(top, 3), top)      # aerials and chimneys off the roofs, walls left square
+    top = np.where(sea | (f < -300), 0, np.clip(f - g, 0, TALLEST)); top[top < .4] = 0                                              # grass and survey noise are not buildings
+    roof = np.unpackbits(m["bld"])[:f.size].reshape(f.shape).astype(bool) & (top > 1.5); flat = ndi.median_filter(top, 3); top = np.where(roof & (np.abs(top - flat) < 1.5), flat, top)      # noise off the roofs; corners, towers and tall chimneys left as they are
     # what floats: the flights met different tides, so each boat is measured from the water within 60 m of it, and must stand clear of any beach
     q = np.where(sea & (f > -300), f, np.nan)[:NY // 4 * 4, :NX // 4 * 4].reshape(NY // 4, 4, NX // 4, 4); low = np.nanmin(np.where(np.isnan(q), 99, q), (1, 3)); still = ndi.grey_dilation(ndi.grey_erosion(low, 15), 15)
     raised = np.nanmedian(q, (1, 3)) - still; flat = (np.nanstd(q, (1, 3)) < .12) & (raised > .4) & (raised < 5); lf, k = ndi.label(flat); flat = (np.bincount(lf.ravel()) >= 12)[lf] & flat      # a strip of water flown at a higher tide: level, and 200 square metres or more
@@ -85,18 +86,32 @@ def survey(D, floor):
     high = ndi.maximum_filter(still, 61); high = np.where(high - still > .3, high, 999); high = np.repeat(np.repeat(high, 4, 0), 4, 1); scrap = np.abs(f - high) < .3      # patches of the higher tide, where two flights meet
     still = np.repeat(np.repeat(still, 4, 0), 4, 1); afloat = np.where(sea & (f > -300), f - np.maximum(still, np.where(g0 < -300, -99, g0)), 0)
     lab, n = ndi.label(ndi.binary_opening(afloat > .9, np.ones((2, 2)))); i = np.arange(n + 1); area = np.bincount(lab.ravel(), minlength=n + 1); fill = area / np.maximum(ndi.maximum(ndi.distance_transform_edt(lab > 0), lab, i) ** 2, 1)
-    boat = (area >= 8) & (fill < 60) & ((ndi.mean(seam, lab, i) < .1) | (ndi.maximum(afloat, lab, i) > 8)); boat &= ((ndi.mean(scrap, lab, i) < .5) | (ndi.standard_deviation(f, lab, i) > .25)); boat[0] = False; afloat = np.where(boat[lab], np.clip(afloat, 0, 40), 0); print("boats and pontoons on the water:", int(boat.sum()))
-    return g, top, sea, afloat
+    boat = (area >= 8) & (fill < 60) & ((ndi.mean(seam, lab, i) < .1) | (ndi.maximum(afloat, lab, i) > 8)); boat &= ((ndi.mean(scrap, lab, i) < .5) | (ndi.standard_deviation(f, lab, i) > .25)); boat[0] = False; afloat = np.where(boat[lab], np.clip(afloat, 0, TALLEST), 0); print("boats and pontoons on the water:", int(boat.sum()))
+    clear = np.where(f - ndi.maximum_filter(np.where(g0 < -300, 0, g0), 7) > 2, top, 0); return g, top, sea, afloat, clear               # what rises above all the ground within 3 m
+
+
+def upright(A, peak):
+    """Everything as tall as it was surveyed. A lighthouse, a mast or a lone tree can be too slender to print, so where one stands clear
+    of what is round it, it is made wider and never shorter: at least 0.15 mm across, and 0.25 mm if it rises over 0.8 mm. A is the
+    average height in each cell; peak is the tallest there, and 0 where nothing rises above the ground beside it (the lip of a cliff or a
+    dock is not an object). Woods keep their average height, and hedges and walls, which hold themselves up, their width."""
+    Z = UP * MM; body = ndi.grey_opening(A, footprint=disc(.10)); lines = body
+    for k in (np.ones((1, 7)), np.ones((7, 1)), np.eye(7), np.eye(7)[::-1]): lines = np.maximum(lines, ndi.grey_opening(A, footprint=k.astype(bool)))
+    lone = ndi.uniform_filter(A, 7) < .5 * peak
+    tip = lone & (peak >= ndi.maximum_filter(peak, 3)) & (peak - lines > .2 / Z); spread = lambda m: ndi.grey_dilation(np.where(m, A, 0), footprint=disc(.05))
+    A = np.where(tip, np.maximum(A, peak), A); A = np.maximum(A, spread(tip))                            # averaging had taken the tops off
+    near = ndi.maximum_filter(np.where(lone, peak, 0), 3); tall = (near > 0) & (A - body > .8 / Z) & (A > .5 * near); print("lone thin features at full height:", int(tip.sum()), flush=True)
+    return np.maximum(A, spread(tall))
 
 
 def heights(D, bed=None):
-    g, top, sea, afloat = survey(D, 0 if bed is None else -9); land1 = to_model(~sea); wl = np.maximum(land1, .05)
+    g, top, sea, afloat, clear = survey(D, 0 if bed is None else -9); land1 = to_model(~sea); wl = np.maximum(land1, .05)
     coast = ndi.gaussian_filter(land1, .08 / PITCH); land = tidy(coast > .5, .05, .4)                                            # the shoreline rounded to what a printer can show
     G = to_model(g) / wl; A = to_model(top) / wl; near = ndi.distance_transform_edt(land1 < .3, return_distances=False, return_indices=True); G, A = G[near[0], near[1]], A[near[0], near[1]]
-    A = np.minimum(A, ndi.grey_opening(A, footprint=disc(.12)) + .30 / (UP * MM)); A = np.minimum(A, ndi.grey_opening(A, footprint=disc(.06)) + .16 / (UP * MM))      # a lone tree or chimney no taller than it is wide, so it prints and stays on
+    A = upright(A, to_model(clear, Resampling.max)[near[0], near[1]])
     shore = SHORE if bed is None else 0; ground = shore + UP * MM * G + UP * MM * A
     if bed is None:
-        F = to_model(afloat); F = np.minimum(F, ndi.grey_opening(F, footprint=disc(.06)) + .16 / (UP * MM)); water = UP * MM * F
+        F = upright(to_model(afloat), to_model(afloat, Resampling.max)); water = UP * MM * F
     else:
         ws = to_model(sea); B = np.minimum(to_model(np.where(sea, np.minimum(np.load(bed), 0), 0)) / np.maximum(ws, .05), 0)
         off = ndi.distance_transform_edt(ws < .5, return_distances=False, return_indices=True); water = UP * MM * np.where(ws < .5, B[off[0], off[1]], B)
