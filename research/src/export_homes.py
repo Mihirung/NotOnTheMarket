@@ -151,12 +151,12 @@ def main(out):
     G[near] = np.minimum(np.round(G[near].fillna(99) * 10), 990).astype(int)
     s = s[s.postcode.isin(G.index[G.lat.notna()])]
 
-    # the homes whose own property is known: where it stands, if its postcode agrees
+    # the homes whose own property is known: where it stands. Its postcode already agrees (home_place.py); this only guards against a postcode that has moved
     u = s.uprn[s.uprn >= 0]; u = u[~u.duplicated(keep=False)]
-    P = pq.read_table("research/data/ew_positions.parquet", columns=["x", "y", "uprn", "postcode"])
-    P = P.filter(pc.is_in(P["uprn"], value_set=pa.array(u.to_numpy(), type=P.schema.field("uprn").type))).to_pandas(); P["postcode"] = P.postcode.astype(str)
+    P = pq.read_table("research/data/ew_positions.parquet", columns=["x", "y", "uprn"])
+    P = P.filter(pc.is_in(P["uprn"], value_set=pa.array(u.to_numpy(), type=P.schema.field("uprn").type))).to_pandas()
     P = pd.DataFrame({"i": u.index, "uprn": u.to_numpy()}).merge(P, on="uprn").set_index("i")
-    P = P[P.postcode == s.postcode.reindex(P.index)]
+    g = G.loc[s.postcode.reindex(P.index), ["lat", "lon"]]; ce, cn = Transformer.from_crs(4326, 27700, always_xy=True).transform(g.lon.to_numpy(), g.lat.to_numpy()); far = np.hypot(P.x - ce, P.y - cn); print("from the postcode's centre, m:", np.percentile(far, [50, 90, 99, 99.9]).round().tolist(), f"left out as over 2 km: {(far > 2000).sum():,}"); P = P[far <= 2000]
     Q = by_planning(s)                                                # a second, independent way to the same answer
     both = P.index.intersection(Q.index); both = both[s.how[both] == 2]; same = np.hypot(P.x[both] - Q.x[both], P.y[both] - Q.y[both]) <= 2
     when_ = pd.cut(live["year"] - s.tenure[both], [2000, 2014, 2019, 2023, 2030]); print(f"by property number {len(P):,}, by planning record {len(Q):,}; matched homes also in planning {len(both):,}, same house {same.mean():.1%};",
@@ -231,7 +231,7 @@ def main(out):
     dump(out / "sample.json", k[cols].astype(int).to_numpy().tolist())
     R = json.load(open(home_place.REPORT)); T = R["shared_out"]
     meta = {"homes": len(s), "scored": n_all, "cut": round(cut, 4), "mean": round(mean, 4), "year": now, "scored_on": live["scored_on"], "sales_to": live["sales_to"], "notices_to": live["notices_to"],
-            "exact": int((s.own >= 0).sum()), "price": json.load(open("research/outputs/lab/price.json"))["page"], "placed": {"homes": T["homes"], "right": T["placed_right"], "plot": T["plot"]["within_20"], "plots": T["plot"]["homes"], "floor": T["floor"]["within_20"], "acre": R["large_plots"]["at_4000"]},
+            "exact": int((s.own >= 0).sum()), "price": json.load(open("research/outputs/lab/price.json"))["page"], "placed": {"homes": T["homes"], "share": T["placed"], "right": T["placed_right"], "plot": T["plot"]["within_20"], "plots": T["plot"]["homes"], "floor": T["floor"]["within_20"], "acre": R["large_plots"]["at_4000"]},
             "sized": {"floor": int((s.m_ > 0).sum()), "plot": int((s.p_ > 0).sum()), "no_floor": int((s.m_ == 0).sum()), "no_plot": int(((s.p_ == 0) & (s.ptype != "F")).sum())}, "fast": fast, "by_chance": np.bincount(np.searchsorted(CHANCE, s.c, "right") - 1, minlength=len(CHANCE)).tolist(), "areas": boxes}
     json.dump(meta, open(out / "homes.json", "w"), separators=(",", ":"))
     print({k: v for k, v in meta.items() if k != "areas"}); print(f"property known: {known:.1%} of all homes, {(s.uprn >= 0).mean():.1%} of these; on their own house {(s.own >= 0).mean():.1%}; by type",

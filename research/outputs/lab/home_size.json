@@ -119,10 +119,12 @@
  },
  "map": {
   "homes": 4748749,
-  "floor_own": 287678,
-  "floor_estimated": 4461060,
-  "plot_own": 260592,
-  "plot_estimated": 3552540,
+  "floor_own": 3013384,
+  "floor_of_a_few": 1358835,
+  "floor_estimated": 376530,
+  "plot_own": 2684362,
+  "plot_of_a_few": 927342,
+  "plot_estimated": 201428,
   "houses": 3813189,
   "likely_match": 0.57,
   "councils": 318
