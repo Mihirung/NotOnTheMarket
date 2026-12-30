@@ -483,6 +483,25 @@ set finds more sellers when added to the live model (survey +0.018, range
 -0.011 to +0.043; quirks -0.011, range -0.023 to +0.001), and a plain
 additive step does no better (`outputs/signals/MICRO.md`, `QUIRKS.md`).
 
+**Change at a house, tried and left out of the ranking (30 December 2026).**
+`survey_change.py` compares two laser surveys of the same ground, mostly
+2008 to 2015 against 2018 to 2021, for extensions, roof extensions,
+outbuildings, demolitions, felled trees and views lost or gained. It sees an
+extension at 46% of homes approved for a rear one between the flights (not
+all get built) and at under 4% of homes with no application on record. Tested
+on 499,874 homes in 44 dense squares and their sales from 2019 to June 2026:
+owners who extended are 21% less likely to sell six to eighteen months later
+(24.5 to 16.8), fading with time and stronger the more they built; where an
+earlier owner did it there is no clear effect; lost and gained views do not
+matter. The planning records say the same (`outputs/planning/PLANNING.md`).
+It does not find more sellers in the best tenth (-0.003, range -0.011 to
++0.005): homes already ranked there sell as well extended as not. The
+last flight to cover a town is from 2018 to 2021, so it is also getting old.
+`survey_change_run.py` does the whole run; `CHANGE.md` and
+`CHANGE_CHECKS.md` hold the results. On the same homes a small step for years
+owned, fitted only on sales known by each scoring day (2022 to 2025), added
++0.011 at best (-0.002 to +0.024), so the live model was left alone.
+
 **Adding a signal.** Write a table with one row per postcode, add an entry
 to `FAMILIES` in `src/signals.py`, and run `python src/assess_signal.py
 <NAME>`. It reports coverage; each column's link with sale timing like for
