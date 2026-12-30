@@ -3,7 +3,8 @@
 One height map, so it is a closed solid by construction. All land is shown alike, seen from the windows or not: the
 bare ground as surveyed, with the buildings and trees that stood on it when the survey was flown. The sea is level, with
 the boats that lay on it that day; or, given a grid of depths, it is taken away and the seabed shown instead, without the boats: the laser saw only their tops, so they would stand on the seabed as pillars. Nothing is drawn larger than it is on the map, the
-house included, and heights and depths are all stretched by the same amount, just enough to be read at this size.
+house included. The shape of the ground and the seabed is stretched upwards (GROUND) so that hills and channels can be felt at
+this size; what stands on it is stretched less (UP), so that trees and houses do not turn into spikes.
 
 Usage: python viewshed_relief.py <work dir> <out.stl> [triangles] [seabed .npy or -] [step, mm]
 The seabed file is metres above the survey datum (so negative), 1 m grid, no gaps.
@@ -23,7 +24,8 @@ from relief_frame import E0, N1, NX, NY, WIN
 WIDE = 228.0                                          # model width, mm; it is printed standing, so this is its height on the plate
 PITCH = 0.05                                          # height-map step, mm: 1.6 m on the ground, against a 1 m survey
 MM = WIDE / (WIN[1] - WIN[0])                         # millimetres per metre on the ground: 1 to 32,900
-UP = 2.5                                              # heights and depths against true: land, trees, buildings and seabed alike
+GROUND = 4.0                                          # heights of the land and depths of the sea, against true
+UP = 2.5                                              # and of what stands on it or floats: trees, buildings, boats
 SHORE = 0.3                                           # mm: with a level sea, the lowest land stands this far above it so that the coast can be seen
 BASE, LEAST = 5.0, 2.2                                # mm below the sea; and, with a seabed, below its deepest point
 STRIP, FRONT = 7.5, 2.0                               # name strip: depth, and thickness left at the front edge
@@ -109,12 +111,12 @@ def heights(D, bed=None):
     coast = ndi.gaussian_filter(land1, .08 / PITCH); land = tidy(coast > .5, .05, .4)                                            # the shoreline rounded to what a printer can show
     G = to_model(g) / wl; A = to_model(top) / wl; near = ndi.distance_transform_edt(land1 < .3, return_distances=False, return_indices=True); G, A = G[near[0], near[1]], A[near[0], near[1]]
     A = upright(A, to_model(clear, Resampling.max)[near[0], near[1]])
-    shore = SHORE if bed is None else 0; ground = shore + UP * MM * G + UP * MM * A
+    shore = SHORE if bed is None else 0; ground = shore + GROUND * MM * G + UP * MM * A
     if bed is None:
         F = upright(to_model(afloat), to_model(afloat, Resampling.max)); water = UP * MM * F
     else:
         ws = to_model(sea); B = np.minimum(to_model(np.where(sea, np.minimum(np.load(bed), 0), 0)) / np.maximum(ws, .05), 0)
-        off = ndi.distance_transform_edt(ws < .5, return_distances=False, return_indices=True); water = UP * MM * np.where(ws < .5, B[off[0], off[1]], B)
+        off = ndi.distance_transform_edt(ws < .5, return_distances=False, return_indices=True); water = GROUND * MM * np.where(ws < .5, B[off[0], off[1]], B)
     w = np.clip((ndi.gaussian_filter(np.where(land == (coast > .5), coast, land), .06 / PITCH) - .5) * 1.8 + .5, 0, 1); w = w * w * (3 - 2 * w); h = (water * (1 - w) + ground * w).astype("float32")
     info = dict(top=float(h.max()), deepest=float(h.min()), land=float(land.mean()), built_or_wooded=float((A[land] > 1.5).mean()))
     # the name strip in front of the southern edge

@@ -471,6 +471,18 @@ to homes with the homes map's more accurate match was tested and makes no
 measurable difference to the ranking (`MATCH_LATE.md`). A new signal
 should be read on the second measure before anything is deployed.
 
+**Odd signals tried and left out.** `micro_survey.py` reads 34 small things
+about each house off the 1 m laser survey (roof area and shape, height,
+trees over the roof, sheds, steps, clutter, vehicles, each also against the
+neighbours), and `micro_test.py` tests them on 171,145 homes in twelve
+towns, sold or not from 2023 to June 2026. `quirks_test.py` tries 54 facts
+of the address and the purchase (number 13, a name for a number, Closes and
+Terraces, month bought, mortgage deals ending, a round price) on 2.6
+million home-years. Several move the odds a little on their own; neither
+set finds more sellers when added to the live model (survey +0.018, range
+-0.011 to +0.043; quirks -0.011, range -0.023 to +0.001), and a plain
+additive step does no better (`outputs/signals/MICRO.md`, `QUIRKS.md`).
+
 **Adding a signal.** Write a table with one row per postcode, add an entry
 to `FAMILIES` in `src/signals.py`, and run `python src/assess_signal.py
 <NAME>`. It reports coverage; each column's link with sale timing like for
@@ -510,6 +522,7 @@ chosen from it, `relief_ground.py` lays the 1 m land survey and building outline
 watertight file for a resin printer, with a flat sea or, given a grid from `seabed_grid.py`, with the seabed in relief. That
 grid is EMODnet's open one, about 115 m between depths, wherever no finer survey is given to it. For the Fal it is given the
 Hydrographic Office's sonar surveys, 1 to 2 m between depths (`seabed_soundings.py`; free from seabed.admiralty.co.uk with an
-account, Open Government Licence), which with the land survey's beaches cover 95% of the water in the model. Buildings and trees are as surveyed, nothing is
-enlarged, and one height scale (2.5 times) serves land and seabed alike. Boats float on the flat sea and are left off the
+account, Open Government Licence), which with the land survey's beaches cover 95% of the water in the model. Buildings and trees are as surveyed and
+nothing is widened beyond what a printer needs. Land heights and sea depths share one scale, 4 times true; what stands on the ground or
+floats is 2.5 times true (`GROUND` and `UP` in `viewshed_relief.py`). Boats float on the flat sea and are left off the
 seabed. Each script's opening note says how to run it.
