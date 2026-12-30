@@ -48,21 +48,24 @@ def main(folder):
         w = np.zeros(Q.shape[1]); w[Yd.shape[1]] = 1; w[:Yd.shape[1]] = logit(np.array([y[keep].mean()]))[0] - np.average(lg[keep])
         for _ in range(9):
             p = 1 / (1 + np.exp(-Q[keep] @ w)); V = p * (1 - p); w += np.linalg.solve((Q[keep] * V[:, None]).T @ Q[keep] + 1e-6 * np.eye(len(w)), Q[keep].T @ (y[keep] - p))
-        p = 1 / (1 + np.exp(-Q[keep] @ w)); return p, p * (1 - p)
+        A = Q[keep]; p = 1 / (1 + np.exp(-A @ w)); V = p * (1 - p); return A, np.linalg.inv((A * V[:, None]).T @ A + 1e-6 * np.eye(len(w))), p, V, keep, y[keep] - p, sq[keep]
 
-    def effect(v, y, p, V, keep):
+    def effect(v, m):
         """Odds of selling for homes with the change against those without, the model's figure, years owned, year and roof size held still."""
-        A = Q[keep]; v = v[keep].astype(float); v = v - A @ np.linalg.solve((A * V[:, None]).T @ A + 1e-6 * np.eye(A.shape[1]), (A * V[:, None]).T @ v); num, den = np.bincount(sq[keep], v * (y[keep] - p), nb), np.bincount(sq[keep], v * v * V, nb)
+        A, inv, p, V, keep, left, s = m; v = v[keep].astype(float); v = v - A @ (inv @ (A.T @ (V * v))); num, den = np.bincount(s, v * left, nb), np.bincount(s, v * v * V, nb)
         b = num.sum() / den.sum(); return [round(float(100 * (np.exp(k) - 1)), 1) for k in (b, *np.percentile((draw @ num) / (draw @ den), [2.5, 97.5]))]
     full = np.ones(len(D), bool)
     for nm, y, base in (("year", year, full), ("later", late, ~early)):
         for who, m in (("all", full), ("owner", before), ("previous", after)):
-            keep = base & m; p, V = fit(y, keep)
+            keep = base & m; M = fit(y, keep)
             for c in W:
-                R["one"].setdefault(c, {})[f"{nm}_{who}"] = effect(W[c].to_numpy(), y, p, V, keep) + [int(W[c].to_numpy()[keep].sum())]
-    keep = before & full; p, V = fit(year, keep)
+                R["one"].setdefault(c, {})[f"{nm}_{who}"] = effect(W[c].to_numpy(), M) + [int(W[c].to_numpy()[keep].sum())]
+    M = fit(year, before)
     for c in ("ext", "up", "felled", "lost", "won", "any"):
-        R["since"][c] = {t: effect(W[c].to_numpy() * ((since >= a) & (since < b)), year, p, V, keep) for t, a, b in (("under 2", 0, 2), ("2 to 4", 2, 4), ("over 4", 4, 99))}
+        R["since"][c] = {t: effect(W[c].to_numpy() * ((since >= a) & (since < b)), M) for t, a, b in (("under 2", 0, 2), ("2 to 4", 2, 4), ("over 4", 4, 99))}
+    for c in W:
+        print(f"{SAY[c]:42s}", " | ".join(f"{k} {v[0]:+5.1f}% ({v[1]:+.1f} to {v[2]:+.1f}) n={v[3]:,}" for k, v in R["one"][c].items() if k in ("year_all", "later_all", "later_owner", "later_previous")))
+    print(json.dumps(R["since"]), flush=True)
     raw = ["ext_m2", "shed_new_m2", "up_m2", "razed_m2", "felled_m2", "grew_m2", "felled_top", "felled_near_m2", "built_near_m2", "tall_near_m2", "razed_near_m2", "view_lost", "view_won", "view_lost_most", "view_won_most", "open_lost", "open_won", "ext_street", "up_street"]
     Z0 = np.column_stack([lg, lg2, own, since, D.Y, size]).astype("float32"); Z1 = np.column_stack([Z0, before, after, D[raw].to_numpy("float32")]).astype("float32"); f = lambda yy, m: yy[m].mean() / yy.mean()                             # noqa: E731
     X = np.column_stack([W.to_numpy()] + [W[c].to_numpy() * before for c in W] + [W[c].to_numpy() * after for c in W]).astype("float32"); rank = lambda v: pd.Series(v + 1e-9 * np.random.default_rng(0).random(len(v))).groupby(g).rank(pct=True, ascending=False).to_numpy() <= .1        # noqa: E731
@@ -86,9 +89,7 @@ def main(folder):
         R["sets"][nm] = {"model": round(L["model", 0], 3), "second": round(mean("second"), 3), "change": round(mean("change"), 3), "gain": [round(float(v), 3) for v in (mean("change") - mean("second"), *np.percentile(d, [2.5, 97.5]))],
                          "additive": [round(float(v), 3) for v in (L["plain", 0], L["plain_change", 0], L["plain_change", 0] - L["plain", 0], *np.percentile(e, [2.5, 97.5]))]}; print(nm, json.dumps(R["sets"][nm]), flush=True)
     json.dump(R, open(OUT / "CHANGE.json", "w"), indent=1)
-    for c in W:
-        print(f"{SAY[c]:42s}", " | ".join(f"{k} {v[0]:+5.1f}% ({v[1]:+.1f} to {v[2]:+.1f}) n={v[3]:,}" for k, v in R["one"][c].items() if k in ("later_all", "later_owner", "later_previous")))
-    print(json.dumps(R["since"])); write(R)
+    write(R)
 
 
 def write(R):
