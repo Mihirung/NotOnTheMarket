@@ -10,7 +10,8 @@ match must not be used for this: it ties some homes to a property because a cert
 
     python failed_listing.py place <folder> 2021 2022 2023 2024 2025     a tenth of the postcode districts, as of each 1 January
     python failed_listing.py score <folder>                              the live model's figures on the same homes and days
-    python failed_listing.py test  <folder>                              writes outputs/signals/FAILED_LISTING.json and .md
+    python failed_listing.py test  <folder>                              writes outputs/signals/FAILED_LISTING.json
+    python failed_listing.py test  <folder> yes                          the same without homes that are probably on the market: FAILED_LISTING_OFF.json
 
 The folder holds property numbers: keep it out of git. PYTHONPATH=research/src. The addresses behind home_place.py are licensed for
 private, non-commercial use and price information only.
@@ -70,4 +71,4 @@ def score(D):
 
 
 if __name__ == "__main__":
-    a = sys.argv; {"place": lambda: place(a[2], *map(int, a[3:])), "score": lambda: score(a[2]), "test": lambda: __import__("failed_listing_test").main(a[2])}[a[1]]()
+    a = sys.argv; {"place": lambda: place(a[2], *map(int, a[3:])), "score": lambda: score(a[2]), "test": lambda: __import__("failed_listing_test").main(*a[2:])}[a[1]]()

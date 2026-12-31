@@ -229,6 +229,12 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
     tail = json.load(open(CD.TAIL)) if label == "late" and CD.TAIL.exists() else {"passes": False}
     ease = (lambda lp: CD.ease(lp, tail)) if tail["passes"] else (lambda lp: lp)
     s_all = np.nonzero(~panel.sold & (panel.ptype >= 0))[0]
+    # homes got ready for sale a year or more ago and not sold since (failed_listing_step.py, FAILED_LISTING_STEP.json)
+    unused = None
+    if when and label == "late" and (Path(deploy_json).parent / "lab_failed_listing.json").exists() and (cache / "home_place.parquet").exists():
+        import failed_listing_step as FL
+        unused = FL.Step(int(when["scored_on"][:4]) * 12 + int(when["scored_on"][5:7]) - 1, tx_path)
+        print(f"{len(unused.C):,} homes have an unused sale certificate {unused.low} to {unused.high} months old", flush=True)
     parts = []
     for a in range(0, len(s_all), batch):
         s = s_all[a:a + batch]
@@ -250,6 +256,8 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
             for c in sj["columns"]:                       # marks the homes with a notice, for the counts we report
                 if c.startswith("notice_") and c.endswith("_months"):
                     flag |= np.isfinite(have[c])
+        if unused is not None:
+            raw = raw + unused.add(panel.key[s], lp, (year - panel.year[s]).astype("float64"))
         p = 1 / (1 + np.exp(-(ease(lp) + raw)))           # the second step adds to the first step's log-odds
         d, byi = panel.oc[s], panel.year[s] - Y0
         est = panel.price[s] * panel.d_med[d, P2.NY - 1] / np.maximum(panel.d_med[d, byi], 1)
@@ -277,6 +285,8 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
                   open(cache / "second.json", "w"), indent=1)
     elif (cache / "second.json").exists():
         (cache / "second.json").unlink()
+    if unused is not None:
+        print(f"{unused.used:,} scored homes had their score changed for an unused sale certificate", flush=True)
     if when:
         json.dump({**when, "sales": json.load(open(Path(live_dir) / "sales.json"))["sales"]}, open(cache / "live.json", "w"), indent=1)
     elif (cache / "live.json").exists():

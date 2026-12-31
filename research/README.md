@@ -502,6 +502,19 @@ last flight to cover a town is from 2018 to 2021, so it is also getting old.
 owned, fitted only on sales known by each scoring day (2022 to 2025), added
 +0.011 at best (-0.002 to +0.024), so the live model was left alone.
 
+**Homes got ready for sale that did not sell.** No open data shows a listing
+that came down, so the stand-in is an energy certificate lodged for a sale with
+no sale after it. Homes with one 12 to 17 months old go on to sell within six
+months 9.5% of the time, against 1.3% for homes with none, and the live model
+did not know. `failed_listing.py` matches homes to properties as it could have
+been done on each past 1 January: today's match leans on later sales and
+flatters the result. `failed_listing_step.py` fits a small step for homes with
+such a certificate 12 to 120 months old, and `export_site_v5.py` adds it to the
+live score (sellers in the best tenth 1.71 to 1.78 times random, on years ahead).
+Homes with a newer one are left alone, as most are probably on the market.
+Results: `outputs/signals/FAILED_LISTING.md`. After a refit of the live model,
+run `failed_listing.py place`, `score` and then `failed_listing_step.py` again.
+
 **Adding a signal.** Write a table with one row per postcode, add an entry
 to `FAMILIES` in `src/signals.py`, and run `python src/assess_signal.py
 <NAME>`. It reports coverage; each column's link with sale timing like for
