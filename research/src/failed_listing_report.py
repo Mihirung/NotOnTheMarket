@@ -32,7 +32,9 @@ Part of the gain over the live model comes from knowing exactly which property m
 ## The step in the live score
 
 It touches only homes with such a certificate 12 to 120 months old; every other score stays as it was. Homes with one under a year old are left alone,
-because the score is for homes not yet on the market. {S['what'][0].upper() + S['what'][1:]}.
+because the score is for homes not yet on the market. Where we are not sure which property a home is, the likeliest one's certificate still counts,
+for less: the step reads how sure the match is, how many homes share it, and whether a letting or another certificate came later. That adds 0.009
+(0.003 to 0.016) to the version that used only sure matches. {S['what'][0].upper() + S['what'][1:]}.
 
 Sellers in the best tenth: {L['live']:.3f} times random before, {L['with_step']:.3f} after, a gain of +{S['gain'][0]:.3f} (+{S['gain'][1]:.3f} to +{S['gain'][2]:.3f}).
 
@@ -43,7 +45,7 @@ t += ["""
 ## What it cannot see
 
 - When a listing came down, its asking price, any price cut, or the agent. No open data has these.
-- Failed listings that used a certificate already in date (they last ten years), and homes whose property we do not know.
+- Failed listings that used a certificate already in date (they last ten years).
 - Whether a home with an old certificate is still being marketed.
 
 The addresses behind the matching are licensed for private, non-commercial use and price information only.

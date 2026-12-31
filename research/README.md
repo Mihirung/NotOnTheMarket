@@ -510,10 +510,17 @@ did not know. `failed_listing.py` matches homes to properties as it could have
 been done on each past 1 January: today's match leans on later sales and
 flatters the result. `failed_listing_step.py` fits a small step for homes with
 such a certificate 12 to 120 months old, and `export_site_v5.py` adds it to the
-live score (sellers in the best tenth 1.71 to 1.78 times random, on years ahead).
+live score (sellers in the best tenth 1.71 to 1.79 times random, on years ahead).
+Where the match to a property is unsure the certificate still counts, for less.
 Homes with a newer one are left alone, as most are probably on the market.
 Results: `outputs/signals/FAILED_LISTING.md`. After a refit of the live model,
 run `failed_listing.py place`, `score` and then `failed_listing_step.py` again.
+
+**Real listings, free: tested, not used.** `listing_archive*.py` finds homes on
+estate agents' own sites through a public archive's index of web addresses. Homes
+seen for sale and not sold do go on to sell more often, but it sees about 1 in 275
+sales, and there is no sign that it adds to the score. Results:
+`outputs/signals/LISTING_ARCHIVE.md`.
 
 **Adding a signal.** Write a table with one row per postcode, add an entry
 to `FAMILIES` in `src/signals.py`, and run `python src/assess_signal.py

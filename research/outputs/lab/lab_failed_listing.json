@@ -4,7 +4,11 @@
   "tenure",
   "sale_cert_age",
   "sale_cert_n",
-  "sale_cert_first"
+  "sale_cert_first",
+  "match_p",
+  "match_shared",
+  "rent_cert_age",
+  "other_cert_age"
  ],
  "months": [
   12,
@@ -12,12 +16,12 @@
  ],
  "after_purchase": 6,
  "file": "model_failed_listing.txt",
- "rows": 242181,
+ "rows": 564078,
  "passes": true,
  "gain": [
-  0.068,
-  0.057,
-  0.08
+  0.078,
+  0.066,
+  0.092
  ],
  "score": "log-odds = the live model's log-odds + the step's raw output, for homes with an unused sale certificate this old"
 }

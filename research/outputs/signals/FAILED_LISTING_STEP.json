@@ -1,90 +1,90 @@
 {
  "what": "sales completing 6 to 18 months after 1 January 2023, 2024 and 2025; fitted on years two or more before; homes with a sale certificate under a year old left out",
- "home_years": 4713155,
- "with_certificate": 146366,
+ "home_years": 4713146,
+ "with_certificate": 326488,
  "lift": {
-  "live": 1.709,
-  "live_share_with_certificate": 0.0316,
-  "with_step": 1.777,
-  "with_step_share_with_certificate": 0.1564
+  "live": 1.708,
+  "live_share_with_certificate": 0.0661,
+  "with_step": 1.786,
+  "with_step_share_with_certificate": 0.2248
  },
  "gain": [
-  0.068,
-  0.057,
-  0.08
+  0.078,
+  0.066,
+  0.092
  ],
  "by_age": {
   "12 to 17 months": {
-   "home_years": 13496,
-   "sold": 0.1036,
-   "live_said": 0.0429,
-   "step_said": 0.0877
+   "home_years": 27579,
+   "sold": 0.077,
+   "live_said": 0.0391,
+   "step_said": 0.0664
   },
   "18 to 23 months": {
-   "home_years": 14085,
-   "sold": 0.0846,
-   "live_said": 0.0409,
-   "step_said": 0.0746
+   "home_years": 29638,
+   "sold": 0.064,
+   "live_said": 0.0378,
+   "step_said": 0.0601
   },
   "24 to 35 months": {
-   "home_years": 22051,
-   "sold": 0.0595,
-   "live_said": 0.033,
-   "step_said": 0.0611
+   "home_years": 47124,
+   "sold": 0.0497,
+   "live_said": 0.0322,
+   "step_said": 0.05
   },
   "36 to 59 months": {
-   "home_years": 35542,
-   "sold": 0.047,
-   "live_said": 0.0312,
-   "step_said": 0.0492
+   "home_years": 78323,
+   "sold": 0.0404,
+   "live_said": 0.0306,
+   "step_said": 0.0419
   },
   "60 to 120 months": {
-   "home_years": 61192,
-   "sold": 0.0411,
-   "live_said": 0.0287,
-   "step_said": 0.0399
+   "home_years": 143824,
+   "sold": 0.0351,
+   "live_said": 0.0282,
+   "step_said": 0.035
   }
  },
  "said_and_sold_in_tenths": [
   [
-   0.0227,
-   0.0316
+   0.0172,
+   0.0203
   ],
   [
-   0.0308,
-   0.0361
+   0.0244,
+   0.026
   ],
   [
-   0.0358,
-   0.0397
+   0.0287,
+   0.0297
   ],
   [
-   0.0404,
-   0.0437
+   0.0325,
+   0.0348
   ],
   [
-   0.0449,
-   0.048
+   0.0364,
+   0.0365
   ],
   [
-   0.05,
-   0.0484
+   0.0407,
+   0.0417
   ],
   [
-   0.0559,
-   0.0603
+   0.0459,
+   0.0451
   ],
   [
-   0.0637,
-   0.0656
+   0.0526,
+   0.053
   ],
   [
-   0.0755,
-   0.0788
+   0.0632,
+   0.0638
   ],
   [
-   0.1116,
-   0.1002
+   0.0958,
+   0.0956
   ]
  ],
  "passes": true

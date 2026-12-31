@@ -39,22 +39,24 @@ Part of the gain over the live model comes from knowing exactly which property m
 ## The step in the live score
 
 It touches only homes with such a certificate 12 to 120 months old; every other score stays as it was. Homes with one under a year old are left alone,
-because the score is for homes not yet on the market. Sales completing 6 to 18 months after 1 January 2023, 2024 and 2025; fitted on years two or more before; homes with a sale certificate under a year old left out.
+because the score is for homes not yet on the market. Where we are not sure which property a home is, the likeliest one's certificate still counts,
+for less: the step reads how sure the match is, how many homes share it, and whether a letting or another certificate came later. That adds 0.009
+(0.003 to 0.016) to the version that used only sure matches. Sales completing 6 to 18 months after 1 January 2023, 2024 and 2025; fitted on years two or more before; homes with a sale certificate under a year old left out.
 
-Sellers in the best tenth: 1.709 times random before, 1.777 after, a gain of +0.068 (+0.057 to +0.080).
+Sellers in the best tenth: 1.708 times random before, 1.786 after, a gain of +0.078 (+0.066 to +0.092).
 
 | Certificate lodged | Home-years | Sold 6 to 18 months on | Live model said | With the step |
 |---|---|---|---|---|
-| 12 to 17 months ago | 13,496 | 10.4% | 4.3% | 8.8% |
-| 18 to 23 months ago | 14,085 | 8.5% | 4.1% | 7.5% |
-| 24 to 35 months ago | 22,051 | 5.9% | 3.3% | 6.1% |
-| 36 to 59 months ago | 35,542 | 4.7% | 3.1% | 4.9% |
-| 60 to 120 months ago | 61,192 | 4.1% | 2.9% | 4.0% |
+| 12 to 17 months ago | 27,579 | 7.7% | 3.9% | 6.6% |
+| 18 to 23 months ago | 29,638 | 6.4% | 3.8% | 6.0% |
+| 24 to 35 months ago | 47,124 | 5.0% | 3.2% | 5.0% |
+| 36 to 59 months ago | 78,323 | 4.0% | 3.1% | 4.2% |
+| 60 to 120 months ago | 143,824 | 3.5% | 2.8% | 3.5% |
 
 ## What it cannot see
 
 - When a listing came down, its asking price, any price cut, or the agent. No open data has these.
-- Failed listings that used a certificate already in date (they last ten years), and homes whose property we do not know.
+- Failed listings that used a certificate already in date (they last ten years).
 - Whether a home with an old certificate is still being marketed.
 
 The addresses behind the matching are licensed for private, non-commercial use and price information only.

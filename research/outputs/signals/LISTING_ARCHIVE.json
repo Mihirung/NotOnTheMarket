@@ -1,0 +1,170 @@
+{
+ "sightings": 88951,
+ "homes": 41490,
+ "bands": {
+  "all: 0 to 2 months ago": {
+   "home_days": 21893,
+   "six": 0.1106,
+   "six_all": 0.0172,
+   "year": 0.1539,
+   "year_all": 0.0344,
+   "late": 0.0823,
+   "late_all": 0.0356
+  },
+  "all: 3 to 5 months ago": {
+   "home_days": 27129,
+   "six": 0.0872,
+   "six_all": 0.0176,
+   "year": 0.123,
+   "year_all": 0.0356,
+   "late": 0.0695,
+   "late_all": 0.0347
+  },
+  "all: 6 to 11 months ago": {
+   "home_days": 26252,
+   "six": 0.048,
+   "six_all": 0.0179,
+   "year": 0.0786,
+   "year_all": 0.0338,
+   "late": 0.0532,
+   "late_all": 0.0325
+  },
+  "all: 12 to 17 months ago": {
+   "home_days": 15907,
+   "six": 0.0328,
+   "six_all": 0.0162,
+   "year": 0.0546,
+   "year_all": 0.0317,
+   "late": 0.0415,
+   "late_all": 0.0325
+  },
+  "all: 18 to 23 months ago": {
+   "home_days": 11073,
+   "six": 0.0244,
+   "six_all": 0.0163,
+   "year": 0.0415,
+   "year_all": 0.0318,
+   "late": 0.037,
+   "late_all": 0.0346
+  },
+  "all: 24 to 35 months ago": {
+   "home_days": 11556,
+   "six": 0.0194,
+   "six_all": 0.0168,
+   "year": 0.0375,
+   "year_all": 0.0345,
+   "late": 0.034,
+   "late_all": 0.0363
+  },
+  "all: 36 to 95 months ago": {
+   "home_days": 10254,
+   "six": 0.0173,
+   "six_all": 0.0182,
+   "year": 0.0334,
+   "year_all": 0.0359,
+   "late": 0.0297,
+   "late_all": 0.0368
+  },
+  "page first seen after the site was: 0 to 2 months ago": {
+   "home_days": 15712,
+   "six": 0.1268,
+   "six_all": 0.0172,
+   "year": 0.1756,
+   "year_all": 0.0345,
+   "late": 0.0987,
+   "late_all": 0.0358
+  },
+  "page first seen after the site was: 3 to 5 months ago": {
+   "home_days": 18510,
+   "six": 0.1072,
+   "six_all": 0.0176,
+   "year": 0.1461,
+   "year_all": 0.0354,
+   "late": 0.0835,
+   "late_all": 0.0347
+  },
+  "page first seen after the site was: 6 to 11 months ago": {
+   "home_days": 17373,
+   "six": 0.0572,
+   "six_all": 0.0179,
+   "year": 0.0938,
+   "year_all": 0.0337,
+   "late": 0.0624,
+   "late_all": 0.0326
+  },
+  "page first seen after the site was: 12 to 17 months ago": {
+   "home_days": 10151,
+   "six": 0.039,
+   "six_all": 0.0162,
+   "year": 0.0647,
+   "year_all": 0.0319,
+   "late": 0.0442,
+   "late_all": 0.0328
+  },
+  "page first seen after the site was: 18 to 23 months ago": {
+   "home_days": 6847,
+   "six": 0.029,
+   "six_all": 0.0167,
+   "year": 0.0437,
+   "year_all": 0.0321,
+   "late": 0.0415,
+   "late_all": 0.035
+  },
+  "page first seen after the site was: 24 to 35 months ago": {
+   "home_days": 6633,
+   "six": 0.0226,
+   "six_all": 0.017,
+   "year": 0.0439,
+   "year_all": 0.0349,
+   "late": 0.0398,
+   "late_all": 0.0366
+  },
+  "page first seen after the site was: 36 to 95 months ago": {
+   "home_days": 4905,
+   "six": 0.0189,
+   "six_all": 0.0182,
+   "year": 0.0346,
+   "year_all": 0.036,
+   "late": NaN,
+   "late_all": NaN
+  }
+ },
+ "agents": {
+  "seen under 6 months ago: one site, an agent": {
+   "home_days": 21379,
+   "six": 0.1288,
+   "year": 0.1775
+  },
+  "seen under 6 months ago: one site, an auction house": {
+   "home_days": 9451,
+   "six": 0.0344,
+   "year": 0.0577
+  },
+  "seen under 6 months ago: two or more sites": {
+   "home_days": 684,
+   "six": 0.0278,
+   "year": 0.0291
+  },
+  "seen 6 to 23 months ago: one site, an agent": {
+   "home_days": 26079,
+   "six": 0.0441,
+   "year": 0.0688
+  },
+  "seen 6 to 23 months ago: one site, an auction house": {
+   "home_days": 8638,
+   "six": 0.0222,
+   "year": 0.0417
+  },
+  "seen 6 to 23 months ago: two or more sites": {
+   "home_days": 413,
+   "six": 0.0291,
+   "year": 0.0535
+  }
+ },
+ "today": {
+  "homes_today_unsold_seen_under_3_months": 5682,
+  "3_to_11": 4746,
+  "12_to_35": 7305,
+  "share_of_2025_sales_seen_in_the_nine_months_before": 0.00364
+ }
+}
