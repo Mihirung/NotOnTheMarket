@@ -12,7 +12,7 @@ house-by-house and neighbourhood tables, and writes to a folder git ignores:
                              "~", with "1|" first where it is not on the first line (home_address.py)
                       by home, likeliest first in each postcode: h, nine columns: chance x1000, type, predicted price GBP k
                              (price_model.py), year bought, price paid GBP k, energy certificate since bought (0 no, 1 on this home,
-                             2 one here that is probably its own), floor area m2, plot m2 (home_size.py; below zero where it is an
+                             2 one here that is probably its own, 16 and up: one for a sale at least a year ago, in 2000 plus this, and not sold since), floor area m2, plot m2 (home_size.py; below zero where it is an
                              estimate, 0 where there is none), and for an estimated plot how many per cent bigger one in five would be;
                              own: a string, 1 where the home is on its own house
                       by home on its own house: la, lo (from the postcode's, in 1e-5 degree) and of, its own flags
@@ -125,6 +125,7 @@ def main(out):
     s = pd.read_parquet(CACHE / "scored_all.parquet", columns=["ptype", "tenure", "price", "p_sale", "est_value", "postcode", "unseen"])
     own = pd.read_parquet(CACHE / "home_uprn.parquet"); assert len(own) == len(s), "run home_uprn.py again: the scores have changed"
     s["uprn"], s["how"], s["z"], s["key"] = own.uprn.to_numpy(), own.how.to_numpy(), own.cert24.to_numpy(), own.key.to_numpy(); del own
+    u = pd.read_parquet(CACHE / "unused_certificate.parquet").drop_duplicates("key").set_index("key").year; y = u.reindex(s.key).fillna(0).to_numpy("int16"); s["z"] = np.where(y >= 2010, y - 2000, s.z.to_numpy()).astype("int8"); print("got ready for sale, not sold since", int((s.z > 9).sum())); del u, y
     pr = pd.read_parquet(CACHE / "price.parquet"); assert len(pr) == len(s) and (pr.key.to_numpy() == s.key.to_numpy()).all(), "run price_model.py price again: the scores have changed"
     s["est_value"] = pr.price.to_numpy(); del pr
     z = pd.read_parquet(CACHE / "home_size.parquet"); assert len(z) == len(s) and (z.key.to_numpy() == s.key.to_numpy()).all(), "run home_size.py again: the scores have changed"
@@ -236,7 +237,7 @@ def main(out):
             "sized": {"floor": int((s.m_ > 0).sum()), "plot": int((s.p_ > 0).sum()), "no_floor": int((s.m_ == 0).sum()), "no_plot": int(((s.p_ == 0) & (s.ptype != "F")).sum())}, "fast": fast, "by_chance": np.bincount(np.searchsorted(CHANCE, s.c, "right") - 1, minlength=len(CHANCE)).tolist(), "areas": boxes}
     json.dump(meta, open(out / "homes.json", "w"), separators=(",", ":"))
     print({k: v for k, v in meta.items() if k != "areas"}); print(f"property known: {known:.1%} of all homes, {(s.uprn >= 0).mean():.1%} of these; on their own house {(s.own >= 0).mean():.1%}; by type",
-          s.assign(e=s.own >= 0).groupby("t").e.mean().round(3).tolist(), "| certificates", np.bincount(s.z, minlength=3).tolist(), "| sample", len(k))
+          s.assign(e=s.own >= 0).groupby("t").e.mean().round(3).tolist(), "| certificates", np.bincount(np.minimum(s.z, 3), minlength=4).tolist(), "| sample", len(k))
 
 
 if __name__ == "__main__":

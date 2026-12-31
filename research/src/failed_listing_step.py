@@ -78,6 +78,10 @@ class Step:
             self.C = p.submit(self.find, day, tx).result()
         self.model = lgb.Booster(model_file=str(LAB / self.spec["file"])); self.used = 0
 
+    def save(self, path):
+        """For the homes map: the year of the latest such certificate, for homes whose property we are sure of."""
+        c = self.C[self.C.sure]; pd.DataFrame({"key": c.index.to_numpy(), "year": ((self.day - c.age.to_numpy()) // 12).astype("int16")}).to_parquet(path, index=False)
+
     def __getstate__(self):
         return {k: v for k, v in self.__dict__.items() if k != "model"}
 

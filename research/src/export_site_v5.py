@@ -233,7 +233,7 @@ def score(tx_path, model_path, deploy_json, cache_dir, second_json=None, batch=1
     unused = None
     if when and label == "late" and (Path(deploy_json).parent / "lab_failed_listing.json").exists() and (cache / "home_place.parquet").exists():
         import failed_listing_step as FL
-        unused = FL.Step(int(when["scored_on"][:4]) * 12 + int(when["scored_on"][5:7]) - 1, tx_path)
+        unused = FL.Step(int(when["scored_on"][:4]) * 12 + int(when["scored_on"][5:7]) - 1, tx_path); unused.save(cache / "unused_certificate.parquet")
         print(f"{len(unused.C):,} homes have an unused sale certificate {unused.low} to {unused.high} months old", flush=True)
     parts = []
     for a in range(0, len(s_all), batch):
