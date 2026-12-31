@@ -1,132 +1,132 @@
 {
  "plot": {
   "as_it_is": {
-   "homes": 106234,
-   "typical_miss": 0.0519,
-   "within_20": 0.7919,
-   "within_33": 0.8877,
-   "below_hi": 0.7902,
+   "homes": 215116,
+   "typical_miss": 0.0494,
+   "within_20": 0.7915,
+   "within_33": 0.8865,
+   "below_hi": 0.7963,
    "at_500": {
-    "true": 0.1515,
-    "right": 0.886,
-    "found": 0.847,
-    "right_hi": 0.784,
-    "found_hi": 0.926
+    "true": 0.1509,
+    "right": 0.885,
+    "found": 0.844,
+    "right_hi": 0.781,
+    "found_hi": 0.923
    },
    "at_1000": {
-    "true": 0.0392,
-    "right": 0.849,
-    "found": 0.747,
-    "right_hi": 0.694,
-    "found_hi": 0.885
+    "true": 0.0394,
+    "right": 0.848,
+    "found": 0.751,
+    "right_hi": 0.688,
+    "found_hi": 0.886
    },
    "at_2000": {
-    "true": 0.0117,
-    "right": 0.832,
-    "found": 0.576,
-    "right_hi": 0.65,
-    "found_hi": 0.781
+    "true": 0.0119,
+    "right": 0.836,
+    "found": 0.593,
+    "right_hi": 0.641,
+    "found_hi": 0.8
    },
    "at_4000": {
-    "true": 0.0045,
-    "right": 0.886,
-    "found": 0.425,
-    "right_hi": 0.615,
-    "found_hi": 0.69
+    "true": 0.0046,
+    "right": 0.855,
+    "found": 0.413,
+    "right_hi": 0.611,
+    "found_hi": 0.685
    }
   },
   "nothing_known": {
-   "homes": 106234,
-   "typical_miss": 0.1419,
-   "within_20": 0.6286,
-   "within_33": 0.8086,
-   "below_hi": 0.7936,
+   "homes": 215116,
+   "typical_miss": 0.1422,
+   "within_20": 0.6274,
+   "within_33": 0.808,
+   "below_hi": 0.7953,
    "at_500": {
-    "true": 0.1515,
-    "right": 0.814,
-    "found": 0.676,
-    "right_hi": 0.644,
+    "true": 0.1509,
+    "right": 0.812,
+    "found": 0.673,
+    "right_hi": 0.636,
     "found_hi": 0.861
    },
    "at_1000": {
-    "true": 0.0392,
-    "right": 0.743,
-    "found": 0.502,
+    "true": 0.0394,
+    "right": 0.739,
+    "found": 0.505,
     "right_hi": 0.531,
-    "found_hi": 0.77
+    "found_hi": 0.774
    },
    "at_2000": {
-    "true": 0.0117,
-    "right": 0.689,
-    "found": 0.273,
-    "right_hi": 0.447,
-    "found_hi": 0.605
+    "true": 0.0119,
+    "right": 0.681,
+    "found": 0.27,
+    "right_hi": 0.429,
+    "found_hi": 0.608
    },
    "at_4000": {
-    "true": 0.0045,
+    "true": 0.0046,
     "right": 0.667,
-    "found": 0.042,
-    "right_hi": 0.386,
-    "found_hi": 0.406
+    "found": 0.039,
+    "right_hi": 0.371,
+    "found_hi": 0.426
    }
   }
  },
  "floor": {
   "as_it_is": {
-   "homes": 136065,
-   "typical_miss": 0.0443,
+   "homes": 276093,
+   "typical_miss": 0.043,
    "within_20": 0.8734,
-   "within_33": 0.953,
+   "within_33": 0.9531,
    "below_hi": null,
    "at_100": {
-    "true": 0.3574,
-    "right": 0.902,
-    "found": 0.851
+    "true": 0.3565,
+    "right": 0.905,
+    "found": 0.852
    },
    "at_150": {
-    "true": 0.1022,
-    "right": 0.874,
+    "true": 0.1019,
+    "right": 0.876,
     "found": 0.781
    },
    "at_200": {
-    "true": 0.0373,
-    "right": 0.855,
-    "found": 0.716
+    "true": 0.037,
+    "right": 0.856,
+    "found": 0.718
    }
   },
   "nothing_known": {
-   "homes": 136065,
-   "typical_miss": 0.0881,
-   "within_20": 0.8093,
-   "within_33": 0.9376,
+   "homes": 276093,
+   "typical_miss": 0.0878,
+   "within_20": 0.8104,
+   "within_33": 0.9378,
    "below_hi": null,
    "at_100": {
-    "true": 0.3574,
+    "true": 0.3565,
     "right": 0.865,
-    "found": 0.779
+    "found": 0.781
    },
    "at_150": {
-    "true": 0.1022,
-    "right": 0.818,
-    "found": 0.685
+    "true": 0.1019,
+    "right": 0.815,
+    "found": 0.682
    },
    "at_200": {
-    "true": 0.0373,
-    "right": 0.777,
-    "found": 0.573
+    "true": 0.037,
+    "right": 0.775,
+    "found": 0.572
    }
   }
  },
  "map": {
-  "homes": 4748749,
-  "floor_own": 3013384,
-  "floor_of_a_few": 1358835,
-  "floor_estimated": 376530,
-  "plot_own": 2684362,
-  "plot_of_a_few": 927342,
-  "plot_estimated": 201428,
-  "houses": 3813189,
-  "likely_match": 0.57,
+  "homes": 4755407,
+  "floor_own": 3133077,
+  "floor_of_a_few": 1277186,
+  "floor_estimated": 345144,
+  "plot_own": 2719712,
+  "plot_of_a_few": 894513,
+  "plot_estimated": 205149,
+  "houses": 3819470,
+  "likely_match": 0.5472,
   "councils": 318
  }
 }
