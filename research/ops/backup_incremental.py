@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -30,7 +31,7 @@ SKIP = ('research/data/onsud/',                       # ONS UPRN Directory: a pu
         'research/data/planning/applications.parquet', # made again from planning/raw by planning_link.py
         'research/outputs/site5_live/',               # web/pack.py makes it from site5 and homes_map
         'research/outputs/site5_budget/', '/__pycache__/')
-PIECE = 7_000_000
+PIECE = 7_000_000; SPARE = 250_000_000                 # stop packing when the disk has less than this left
 
 
 def scan():
@@ -64,7 +65,9 @@ def status():
 
 
 def pack(only):
-    cur = scan(); ch = changed(cur, only)
+    cur = scan(); held = set()
+    for f in _g.glob(OUT + '/2*/ledger.json'): held |= set(json.load(open(f)))                      # packed already, waiting for commit
+    ch = [k for k in changed(cur, only) if k not in held]
     if not ch: print('NOTHING NEW'); return
     stamp = time.strftime('%Y%m%d_%H%M%S', time.gmtime()); d = os.path.join(OUT, stamp); os.makedirs(d); h = d + '/files.txt'
     with open(h, 'w') as f: f.write('\n'.join(ch) + '\n')
@@ -73,6 +76,8 @@ def pack(only):
     open(d + '/a', 'w').write(''.join(k + '\n' for k in a)); open(d + '/b', 'w').write(''.join(k + '\n' for k in b))
     p = subprocess.Popen(f"set -o pipefail; tar -cf - --ignore-failed-read -C '{REPO}' -T '{d}/a' -C '{os.path.dirname(S)}' -T '{d}/b' | zstd -q -T3 -9 -c", shell=True, executable='/bin/bash', stdout=subprocess.PIPE); n = 0; lines = []
     while x := p.stdout.read(PIECE):
+        if shutil.disk_usage(OUT).free < SPARE:
+            p.kill(); p.wait(); shutil.rmtree(d); sys.exit('NOT PACKED: the disk is nearly full. Upload and commit what is waiting, or give fewer paths')
         n += 1; q = f'{d}/incr_{stamp}.tar.zst.{n:04d}'; open(q, 'wb').write(x); lines.append(f'sha256:{hashlib.sha256(x).hexdigest()}:{q}')
     if p.wait(): sys.exit('PACKING FAILED: nothing recorded')
     open(d + '/pieces.txt', 'w').write('\n'.join(lines) + '\n'); json.dump({k: cur[k] for k in ch}, open(d + '/ledger.json', 'w'))
