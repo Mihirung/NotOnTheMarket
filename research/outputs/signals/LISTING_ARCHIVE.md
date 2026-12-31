@@ -35,6 +35,14 @@ so it is not an old page left up. Scoring days are each 1 January and 1 July.
 Homes seen on two or more sites did not sell faster, but there are too few of them, and too many are investors' homes and auction lots, to settle the point.
 Auction houses keep pages of past lots up, sold or not, which is why theirs say little.
 
+A closer look (`listing_agent_change.py`): homes seen with one agent, then later only with another, against homes seen as long with one agent, the last
+sighting in the same half-year. Too few to settle it. Within 6 months of the last sighting 6.3% of 79 that moved had sold against 14.8% of like homes
+(gap -14 to -3 points); within 12 months 13.1% of 61 against 17.8% (-13 to +5).
+
+Price cuts need the pages themselves. `listing_archive_pages.py` reads them, `listing_archive_facts.py` finds the asking price and status, and
+`listing_price_cut_test.py` is the test, written before any page was read. On 60 trial pages the price beside the address matched the one given to search
+engines each time both were there (5). Reading waits on the archive, which had asked for a day's pause on 31 December 2026.
+
 ## Why it is not in the live score
 
 - **No sign that it adds to the score.** Among homes last seen 12 to 23 months before the day, 3.6% sold 6 to 18 months on; the score with the
