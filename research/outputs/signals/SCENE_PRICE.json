@@ -1,0 +1,30 @@
+{
+ "sales": 400000,
+ "facts we hold": {
+  "average_miss": 0.18185,
+  "typical_miss": 0.12892
+ },
+ "another home's view": {
+  "average_miss": 0.18332,
+  "typical_miss": 0.12948
+ },
+ "own view": {
+  "average_miss": 0.18204,
+  "typical_miss": 0.12932
+ },
+ "another home's view less facts we hold": [
+  0.00147,
+  1e-05,
+  0.00354
+ ],
+ "own view less facts we hold": [
+  0.00019,
+  -0.00023,
+  0.00071
+ ],
+ "own view less another home's view": [
+  -0.00128,
+  -0.00328,
+  0.0001
+ ]
+}

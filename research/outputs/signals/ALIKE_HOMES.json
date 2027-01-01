@@ -1,0 +1,164 @@
+{
+ "yours": {
+  "all four parts: fort": {
+   "top_share": 0.00022,
+   "from_one_example": [
+    0.00546,
+    0.05382,
+    0.00066
+   ]
+  },
+  "all four parts: trelissick": {
+   "top_share": 0.00431,
+   "from_one_example": [
+    0.00971,
+    0.0,
+    0.00974
+   ]
+  },
+  "all four parts: cotehele": {
+   "top_share": 0.01501,
+   "from_one_example": [
+    0.04295,
+    0.00085,
+    0.03165
+   ]
+  },
+  "all four parts: tr36rb": {
+   "top_share": 0.00012,
+   "from_one_example": [
+    0.00077,
+    0.00268,
+    0.03295
+   ]
+  },
+  "view: fort": {
+   "top_share": 0.00067,
+   "from_one_example": [
+    0.02103,
+    0.33599,
+    0.00167
+   ]
+  },
+  "view: trelissick": {
+   "top_share": 0.01824,
+   "from_one_example": [
+    0.04042,
+    1e-05,
+    0.02568
+   ]
+  },
+  "view: cotehele": {
+   "top_share": 0.05186,
+   "from_one_example": [
+    0.13777,
+    0.00035,
+    0.10608
+   ]
+  },
+  "view: tr36rb": {
+   "top_share": 0.00061,
+   "from_one_example": [
+    0.00324,
+    0.00038,
+    0.1991
+   ]
+  },
+  "setting: fort": {
+   "top_share": 0.00171,
+   "from_one_example": [
+    0.01415,
+    0.07297,
+    0.0042
+   ]
+  },
+  "setting: trelissick": {
+   "top_share": 0.00217,
+   "from_one_example": [
+    0.00853,
+    0.00143,
+    0.02084
+   ]
+  },
+  "setting: cotehele": {
+   "top_share": 0.02056,
+   "from_one_example": [
+    0.0784,
+    0.00872,
+    0.02803
+   ]
+  },
+  "setting: tr36rb": {
+   "top_share": 0.00888,
+   "from_one_example": [
+    0.00189,
+    0.05644,
+    0.05497
+   ]
+  },
+  "home: fort": {
+   "top_share": 0.09091,
+   "from_one_example": [
+    0.09934,
+    0.05179,
+    0.11714
+   ]
+  },
+  "home: trelissick": {
+   "top_share": 0.00262,
+   "from_one_example": [
+    0.02009,
+    0.00753,
+    0.00097
+   ]
+  },
+  "home: cotehele": {
+   "top_share": 0.04341,
+   "from_one_example": [
+    0.0187,
+    0.05206,
+    0.06457
+   ]
+  },
+  "home: tr36rb": {
+   "top_share": 0.01264,
+   "from_one_example": [
+    0.04399,
+    0.00741,
+    0.02457
+   ]
+  },
+  "climate: fort": {
+   "top_share": 0.00058,
+   "from_one_example": [
+    0.00067,
+    0.00062,
+    0.00054
+   ]
+  },
+  "climate: trelissick": {
+   "top_share": 0.00578,
+   "from_one_example": [
+    0.00626,
+    0.00693,
+    0.0062
+   ]
+  },
+  "climate: cotehele": {
+   "top_share": 0.01393,
+   "from_one_example": [
+    0.01331,
+    0.01464,
+    0.01189
+   ]
+  },
+  "climate: tr36rb": {
+   "top_share": 0.00275,
+   "from_one_example": [
+    0.00255,
+    0.00324,
+    0.00228
+   ]
+  }
+ }
+}

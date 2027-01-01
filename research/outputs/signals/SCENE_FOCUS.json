@@ -1,0 +1,42 @@
+{
+ "price": {
+  "facts we hold": 0.18185,
+  "own view": 0.18323,
+  "another home's view": 0.18336,
+  "own view less facts we hold": [
+   0.00138,
+   0.00098,
+   0.00177
+  ],
+  "another home's view less facts we hold": [
+   0.00151,
+   0.0011,
+   0.0019
+  ],
+  "own view less another home's view": [
+   -0.00013,
+   -0.00018,
+   -7e-05
+  ]
+ },
+ "again": {
+  "facts we hold": 0.1222,
+  "own view": 0.1227,
+  "another home's view": 0.12277,
+  "own view less facts we hold": [
+   0.00051,
+   9e-05,
+   0.00111
+  ],
+  "another home's view less facts we hold": [
+   0.00057,
+   0.00016,
+   0.00115
+  ],
+  "own view less another home's view": [
+   -6e-05,
+   -9e-05,
+   -3e-05
+  ]
+ }
+}

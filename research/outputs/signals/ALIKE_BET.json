@@ -1,0 +1,122 @@
+{
+ "with the scene vectors": {
+  "view": {
+   "fort": 0.00023,
+   "trelissick": 0.02215,
+   "cotehele": 0.0623,
+   "tr36rb": 0.00267
+  },
+  "view, setting and home": {
+   "fort": 0.00041,
+   "trelissick": 0.00796,
+   "cotehele": 0.0255,
+   "tr36rb": 0.00102
+  },
+  "unseen names": {
+   "view": {
+    "1": {
+     "auc": 0.5823,
+     "top1": 0.0245,
+     "top10": 0.1744
+    },
+    "3": {
+     "auc": 0.6304,
+     "top1": 0.0349,
+     "top10": 0.2225
+    }
+   },
+   "view, setting and home": {
+    "1": {
+     "auc": 0.6224,
+     "top1": 0.0322,
+     "top10": 0.2142
+    },
+    "3": {
+     "auc": 0.679,
+     "top1": 0.0442,
+     "top10": 0.2695
+    }
+   }
+  }
+ },
+ "without them": {
+  "view": {
+   "fort": 0.0023,
+   "trelissick": 0.02351,
+   "cotehele": 0.02548,
+   "tr36rb": 0.00145
+  },
+  "view, setting and home": {
+   "fort": 0.00191,
+   "trelissick": 0.00361,
+   "cotehele": 0.01345,
+   "tr36rb": 0.00082
+  },
+  "unseen names": {
+   "view": {
+    "1": {
+     "auc": 0.5727,
+     "top1": 0.0228,
+     "top10": 0.168
+    },
+    "3": {
+     "auc": 0.6178,
+     "top1": 0.032,
+     "top10": 0.211
+    }
+   },
+   "view, setting and home": {
+    "1": {
+     "auc": 0.6207,
+     "top1": 0.0324,
+     "top10": 0.2124
+    },
+    "3": {
+     "auc": 0.6768,
+     "top1": 0.0429,
+     "top10": 0.2676
+    }
+   }
+  }
+ },
+ "view from the scene vectors alone": {
+  "view": {
+   "fort": 0.0008,
+   "trelissick": 0.01771,
+   "cotehele": 0.07261,
+   "tr36rb": 0.00334
+  },
+  "view, setting and home": {
+   "fort": 0.00043,
+   "trelissick": 0.00627,
+   "cotehele": 0.02674,
+   "tr36rb": 0.00125
+  },
+  "unseen names": {
+   "view": {
+    "1": {
+     "auc": 0.5465,
+     "top1": 0.0169,
+     "top10": 0.139
+    },
+    "3": {
+     "auc": 0.583,
+     "top1": 0.0225,
+     "top10": 0.1666
+    }
+   },
+   "view, setting and home": {
+    "1": {
+     "auc": 0.6213,
+     "top1": 0.0319,
+     "top10": 0.2086
+    },
+    "3": {
+     "auc": 0.6756,
+     "top1": 0.0428,
+     "top10": 0.2624
+    }
+   }
+  }
+ }
+}
