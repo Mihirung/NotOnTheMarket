@@ -1,0 +1,193 @@
+{
+ "photos": 107913,
+ "reliability": 0.75,
+ "fits": {
+  "crowding": {
+   "corr": 0.373,
+   "of_what_is_possible": 0.43
+  },
+  "place": {
+   "corr": 0.542,
+   "of_what_is_possible": 0.626
+  },
+  "wrong_way": {
+   "corr": 0.555,
+   "of_what_is_possible": 0.641
+  },
+  "true_way": {
+   "corr": 0.571,
+   "of_what_is_possible": 0.659
+  },
+  "no_command": {
+   "corr": 0.56,
+   "of_what_is_possible": 0.647
+  },
+  "command_alone": {
+   "corr": 0.381,
+   "of_what_is_possible": 0.439
+  },
+  "true_and_sun": {
+   "corr": 0.571,
+   "of_what_is_possible": 0.659
+  }
+ },
+ "wrong_way over place": [
+  0.013,
+  0.012,
+  0.015
+ ],
+ "true_way over place": [
+  0.029,
+  0.026,
+  0.032
+ ],
+ "true_way over wrong_way": [
+  0.016,
+  0.014,
+  0.018
+ ],
+ "true_way over no_command": [
+  0.011,
+  0.01,
+  0.012
+ ],
+ "true_and_sun over true_way": [
+  -0.0,
+  -0.001,
+  0.0
+ ],
+ "measures": {
+  "stands_over_500": {
+   "facing": 0.06,
+   "facing_away": -0.1,
+   "facing_same_hilliness": 0.057
+  },
+  "stands_over_2k": {
+   "facing": -0.028,
+   "facing_away": -0.065,
+   "facing_same_hilliness": 0.006
+  },
+  "backed": {
+   "facing": 0.177,
+   "facing_away": 0.04,
+   "facing_same_hilliness": 0.131
+  },
+  "arms": {
+   "facing": -0.016,
+   "facing_away": -0.015,
+   "facing_same_hilliness": -0.007
+  },
+  "look_down": {
+   "facing": 0.049,
+   "facing_away": -0.143,
+   "facing_same_hilliness": 0.054
+  },
+  "clear_ahead": {
+   "facing": 0.009,
+   "facing_away": -0.124,
+   "facing_same_hilliness": 0.022
+  },
+  "ridges": {
+   "facing": -0.045,
+   "facing_away": -0.156,
+   "facing_same_hilliness": -0.053
+  },
+  "far": {
+   "facing": -0.006,
+   "facing_away": -0.147,
+   "facing_same_hilliness": -0.015
+  },
+  "seen": {
+   "facing": 0.003,
+   "facing_away": -0.156,
+   "facing_same_hilliness": 0.014
+  },
+  "sky": {
+   "facing": 0.151,
+   "facing_away": 0.22,
+   "facing_same_hilliness": 0.072
+  },
+  "sky_varies": {
+   "facing": 0.168,
+   "facing_away": 0.201,
+   "facing_same_hilliness": 0.096
+  },
+  "height_sd": {
+   "facing": 0.204,
+   "facing_away": 0.087,
+   "facing_same_hilliness": 0.088
+  },
+  "water": {
+   "facing": 0.114,
+   "facing_away": 0.039,
+   "facing_same_hilliness": 0.121
+  },
+  "opensea": {
+   "facing": 0.073,
+   "facing_away": 0.021,
+   "facing_same_hilliness": 0.077
+  },
+  "shore_near": {
+   "facing": 0.115,
+   "facing_away": 0.044,
+   "facing_same_hilliness": 0.12
+  },
+  "shore_far": {
+   "facing": 0.033,
+   "facing_away": 0.002,
+   "facing_same_hilliness": 0.036
+  },
+  "rise": {
+   "facing": 0.108,
+   "facing_away": 0.036,
+   "facing_same_hilliness": 0.113
+  },
+  "shore_log": {
+   "facing": 0.113,
+   "facing_away": 0.037,
+   "facing_same_hilliness": 0.119
+  },
+  "sweep": {
+   "facing": 0.13,
+   "facing_away": 0.058,
+   "facing_same_hilliness": 0.133
+  },
+  "framed": {
+   "facing": 0.098,
+   "facing_away": 0.042,
+   "facing_same_hilliness": 0.102
+  },
+  "built250": {
+   "facing": -0.277,
+   "facing_away": -0.127,
+   "facing_same_hilliness": -0.287
+  },
+  "built_seen": {
+   "facing": -0.277,
+   "facing_away": -0.205,
+   "facing_same_hilliness": -0.281
+  },
+  "wood250": {
+   "facing": 0.083,
+   "facing_away": 0.079,
+   "facing_same_hilliness": 0.064
+  },
+  "wood_seen": {
+   "facing": 0.097,
+   "facing_away": 0.017,
+   "facing_same_hilliness": 0.068
+  }
+ },
+ "light": {
+  "all": {
+   "photos": 65732,
+   "into_sun": -0.023,
+   "sun_behind": 0.014
+  },
+  "water in view": {
+   "photos": 4146,
+   "into_sun": -0.036,
+   "sun_behind": -0.006
+  }
+ }
+}
