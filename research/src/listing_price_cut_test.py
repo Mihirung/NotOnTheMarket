@@ -8,6 +8,8 @@ on an agent's own page at least six months after the owner bought, auctions and 
   3 asked      the last asking price against the last price paid moved with the postcode district's yearly median (price_model.py, rough): the dearest third against the cheapest
   4 moved      seen for sale with one agent, then later with another only, against one agent throughout
 
+A change of more than 30% is taken as a misread page and left out (added 1 January 2027, before any sale was looked at).
+
 Each group is set against homes seen over the same time, with the last sighting in the same half-year: homes for sale longer sell at a
 different rate anyway. The clock starts at the last sighting (at six months after it for 2). A result counts if its 95% range leaves out nought at 12 months.
 
@@ -28,7 +30,7 @@ rng = np.random.default_rng(1); SPAN = [-1, 0, 2, 5, 11, 23, 200]
 def spells(F):
     F = F[~F.auction & (F.kind != "let")].copy(); F.loc[(F.kind == "") & F.price.notna(), "kind"] = "sale"; F = F[F.kind.isin(["sale", "offer", "sold"])].sort_values(["key", "bought", "fetch_time"]); homes = F.groupby("agent").key.nunique(); F = F[F.agent.map(homes) >= 3]
     P = F[(F.kind == "sale") & F.price.notna()].groupby(["key", "bought"]).agg(p1=("price", "first"), p2=("price", "last"), m1=("at", "min"), m2=("at", "max")); g = F.groupby(["key", "bought"]); r = g.agg(first=("at", "min"), last=("at", "max"), sold=("sold", "first"), kind=("kind", "last"), months=("at", "nunique")).join(P)
-    a = F.groupby(["key", "bought", "agent"])["at"].agg(["min", "max"]).reset_index().sort_values(["key", "bought", "min"]).groupby(["key", "bought"]).agg(agents=("min", "size"), a1=("max", "first"), a2=("min", "last")); r = r.join(a).reset_index(); r["span"] = r["last"] - r["first"]; r["wait"] = r.sold - r["last"]; r["change"] = np.where(r.m2 > r.m1, r.p2 / r.p1 - 1, np.nan); return r[r.wait >= 0]
+    a = F.groupby(["key", "bought", "agent"])["at"].agg(["min", "max"]).reset_index().sort_values(["key", "bought", "min"]).groupby(["key", "bought"]).agg(agents=("min", "size"), a1=("max", "first"), a2=("min", "last")); r = r.join(a).reset_index(); r["span"] = r["last"] - r["first"]; r["wait"] = r.sold - r["last"]; r["change"] = np.where(r.m2 > r.m1, r.p2 / r.p1 - 1, np.nan); r.loc[r.change.abs() > .3, "change"] = np.nan; return r[r.wait >= 0]
 
 
 def against(g, one, other, end, start=0):

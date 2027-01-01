@@ -43,6 +43,9 @@ def facts(r):
     sells = re.search(r"(?i)for sale\b(?!.{0,12}to let)", r.meta[:200] + " " + (t[h:h + 120] if h >= 0 else ""))
     if kind == "let" and near and (min(near)[0] < 400 or sells) and not rent:                                       # a house price beside the address is not a rent: "to let" came from a menu or a sitting tenant
         rest = {n: v for n, v in got.items() if n not in ("let", "gone")}; first = min(rest, key=rest.get); kind = "offer" if rest["offer"] < 500 else first if rest[first] < 700 else "sale"
+    named = not w or a or re.search(rf"(?i)\b{re.escape(w[2])}", r.meta + " " + (t[h:h + 250] if h >= 0 else t[:400])); ask_us = re.search(r"(?i)price on (?:application|request)|\bPOA\b", t[max(spots[0], 0):spots[0] + 250])
+    if not named or (ask_us and near and min(near)[0] > ask_us.start()):                                 # a front page shown in place of the home, or no price given: the first price is another home's
+        text = told = np.nan
     if lost:
         kind, text, told = "gone", np.nan, np.nan                                                        # any price on it is another home's
     elif kind == "" and near and min(near)[0] < 400:
