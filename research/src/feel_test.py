@@ -7,7 +7,7 @@ price    sales 2015 to 2025 with at least one scored home in the postcode. First
          Then whether the price of homes in 10 km squares not seen is guessed better with the new measures added to the old.
 timing   sellers 6 to 18 months after 1 January 2017 and 2018 (not yet listed on the day) found in the best tenth of each postcode district: size_late.py's test.
 
-Usage: python feel_test.py price|timing     writes outputs/signals/FEEL_PRICE.json, FEEL_LATE.json
+Usage: python feel_test.py price [steps]|timing     writes outputs/signals/FEEL_PRICE.json, FEEL_LATE.json
 """
 import json
 import sys
@@ -31,16 +31,16 @@ def say(*a): print(*a, flush=True)
 
 def floors():
     """Typical floor area of each postcode's homes, joined by property number."""
-    f = pq.read_table("research/outputs/site5_cache/floor.parquet", columns=["uprn", "area"]).to_pandas(); f = f[f.area.between(20, 1000)].groupby("uprn").area.last(); p = pq.read_table("research/data/ew_positions.parquet", columns=["uprn", "postcode"]).to_pandas(); p["postcode"] = p.postcode.astype("category")
+    f = pq.read_table("research/outputs/site5_cache/floor.parquet", columns=["uprn", "area"]).to_pandas(); f["area"] = np.exp(f.area.astype(float)); f = f[f.area.between(20, 1000)].groupby("uprn").area.last(); p = pq.read_table("research/data/ew_positions.parquet", columns=["uprn", "postcode"]).to_pandas(); p["postcode"] = p.postcode.astype("category")
     k = f.index.to_numpy(); i = np.minimum(np.searchsorted(k, p.uprn.to_numpy()), len(k) - 1); p["a"] = np.where(k[i] == p.uprn.to_numpy(), np.log(f.to_numpy()[i]), np.nan); return p.groupby("postcode", observed=True).a.mean().dropna().rename("log_floor")
 
 
 def price():
     t = pd.read_parquet(FEEL).set_index("postcode").join(floors(), how="inner"); h = pd.read_parquet("research/data/signals/house_postcode.parquet", columns=["postcode", "garden", "storeys", "sun_equinox"] + OLD).drop_duplicates("postcode").set_index("postcode"); t = t.join(h, how="inner"); say(len(t), "postcodes")
-    s = pq.read_table("research/data/live/transactions.parquet", columns=["year", "price", "ptype", "is_new", "leasehold", "postcode"], filters=[("year", ">=", 2015), ("year", "<=", 2025)]).to_pandas(); s["postcode"] = s.postcode.astype(str); s = s[s.price.between(20000, 2e7) & (s.ptype.astype(str) != "O")]; s = s.join(t, on="postcode", how="inner").reset_index(drop=True); say(len(s), "sales")
+    s = pq.read_table("research/data/live/transactions.parquet", columns=["year", "price", "ptype", "is_new", "leasehold", "postcode"], filters=[("year", ">=", 2015), ("year", "<=", 2025)]).to_pandas(); s = s.sample(5_000_000, random_state=11) if len(s) > 5_000_000 else s; s["postcode"] = s.postcode.astype(str); s = s[s.price.between(20000, 2e7) & (s.ptype.astype(str) != "O")]; s = s.join(t, on="postcode", how="inner").reset_index(drop=True); say(len(s), "sales")
     sec = pd.factorize(s.postcode.str.slice(0, -2))[0]; y = np.log(s.price.to_numpy(float)); yt = pd.factorize(s.year.astype(str) + s.ptype.astype(str))[0]; s["garden"] = np.log1p(s.garden.clip(lower=0)); s["log300"], s["log1k"] = np.log1p(s.homes_300), np.log1p(s.homes_1km)
     dm = lambda v: (lambda a: a - pd.Series(a).groupby(sec).transform("mean").to_numpy())(np.where(np.isfinite(v), v, np.nanmean(v)).astype(float)); D = np.column_stack([dm((yt == k).astype(float)) for k in range(1, yt.max() + 1)] + [dm(s.is_new.to_numpy(float)), dm(s.leasehold.to_numpy(float)), dm(s.log_floor.to_numpy()), dm(s.garden.to_numpy())]); C = np.column_stack([dm(s[c].to_numpy(float)) for c in ("log300", "log1k")]); V = np.column_stack([dm(s[c].to_numpy(float)) for c in OLD]); yd = dm(y)
-    blk = pd.factorize(s.postcode)[0] % 100; res = dict(sales=len(s), postcodes=int(s.postcode.nunique()), per_step={})
+    blk = np.random.default_rng(2).permutation(sec.max() + 1)[sec] % 100                  # whole sectors together: neighbours are alike; res = dict(sales=len(s), postcodes=int(s.postcode.nunique()), per_step={})
 
     def prep(X):
         A = [X[blk == b].T @ X[blk == b] for b in range(100)]; g = [X[blk == b].T @ yd[blk == b] for b in range(100)]; return A, g
@@ -55,6 +55,8 @@ def price():
         res["per_step"][c] = r; say(c, r)
     # the most beautiful tenth of postcodes inside each sector, against the middle
     n = pd.Series(s.beauty).groupby(sec).rank(pct=True).to_numpy(); X = np.column_stack([D, C] + [dm(((n > a) & (n <= b)).astype(float)) for a, b in ((0, .1), (.1, .3), (.3, .45), (.55, .7), (.7, .9), (.9, 1.01))]); beta = np.linalg.lstsq(X, yd, rcond=None)[0][-6:]; res["tenths_within_sector_vs_middle_pct"] = dict(zip(["bottom tenth", "10 to 30", "30 to 45", "55 to 70", "70 to 90", "top tenth"], np.round(100 * (np.exp(beta) - 1), 2).tolist())); say(res["tenths_within_sector_vs_middle_pct"])
+    if "steps" in sys.argv:                                     # only the first part, with the second part's earlier figures kept
+        old = json.loads((OUT / "FEEL_PRICE.json").read_text()); old.update(res); (OUT / "FEEL_PRICE.json").write_text(json.dumps(old, indent=1)); return
     # out of sample: 10 km squares not seen
     del D, C, V, full, X; u = s.sample(1_500_000, random_state=5).reset_index(drop=True) if len(s) > 1_500_000 else s; xy = pq.read_table("research/data/ew_positions.parquet", columns=["postcode", "x", "y"]).to_pandas(); xy["postcode"] = xy.postcode.astype("category"); xy = xy.groupby("postcode", observed=True)[["x", "y"]].mean(); u = u.join(xy, on="postcode"); ar = pd.read_parquet("research/data/signals/area_postcode.parquet").drop_duplicates("postcode").set_index("postcode").drop(columns=["x", "y"], errors="ignore").select_dtypes("number"); u = u.join(ar, on="postcode", rsuffix="_a")
     cell = (u.x // 10000).fillna(0).astype(int) * 1000 + (u.y // 10000).fillna(0).astype(int); fold = cell.map({c: k % 4 for k, c in enumerate(np.random.default_rng(7).permutation(cell.unique()))}).to_numpy(); yy = np.log(u.price.to_numpy(float)); u["type"] = pd.factorize(u.ptype.astype(str))[0]; u["new"], u["lease"] = u.is_new.astype(float), u.leasehold.astype(float)
