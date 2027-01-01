@@ -40,7 +40,8 @@ def price():
     s = pq.read_table("research/data/live/transactions.parquet", columns=["year", "price", "ptype", "is_new", "leasehold", "postcode"], filters=[("year", ">=", 2015), ("year", "<=", 2025)]).to_pandas(); s = s.sample(5_000_000, random_state=11) if len(s) > 5_000_000 else s; s["postcode"] = s.postcode.astype(str); s = s[s.price.between(20000, 2e7) & (s.ptype.astype(str) != "O")]; s = s.join(t, on="postcode", how="inner").reset_index(drop=True); say(len(s), "sales")
     sec = pd.factorize(s.postcode.str.slice(0, -2))[0]; y = np.log(s.price.to_numpy(float)); yt = pd.factorize(s.year.astype(str) + s.ptype.astype(str))[0]; s["garden"] = np.log1p(s.garden.clip(lower=0)); s["log300"], s["log1k"] = np.log1p(s.homes_300), np.log1p(s.homes_1km)
     dm = lambda v: (lambda a: a - pd.Series(a).groupby(sec).transform("mean").to_numpy())(np.where(np.isfinite(v), v, np.nanmean(v)).astype(float)); D = np.column_stack([dm((yt == k).astype(float)) for k in range(1, yt.max() + 1)] + [dm(s.is_new.to_numpy(float)), dm(s.leasehold.to_numpy(float)), dm(s.log_floor.to_numpy()), dm(s.garden.to_numpy())]); C = np.column_stack([dm(s[c].to_numpy(float)) for c in ("log300", "log1k")]); V = np.column_stack([dm(s[c].to_numpy(float)) for c in OLD]); yd = dm(y)
-    blk = np.random.default_rng(2).permutation(sec.max() + 1)[sec] % 100                  # whole sectors together: neighbours are alike; res = dict(sales=len(s), postcodes=int(s.postcode.nunique()), per_step={})
+    blk = np.random.default_rng(2).permutation(sec.max() + 1)[sec] % 100                  # whole sectors together: neighbours are alike
+    res = dict(sales=len(s), postcodes=int(s.postcode.nunique()), per_step={})
 
     def prep(X):
         A = [X[blk == b].T @ X[blk == b] for b in range(100)]; g = [X[blk == b].T @ yd[blk == b] for b in range(100)]; return A, g
@@ -57,8 +58,12 @@ def price():
     n = pd.Series(s.beauty).groupby(sec).rank(pct=True).to_numpy(); X = np.column_stack([D, C] + [dm(((n > a) & (n <= b)).astype(float)) for a, b in ((0, .1), (.1, .3), (.3, .45), (.55, .7), (.7, .9), (.9, 1.01))]); beta = np.linalg.lstsq(X, yd, rcond=None)[0][-6:]; res["tenths_within_sector_vs_middle_pct"] = dict(zip(["bottom tenth", "10 to 30", "30 to 45", "55 to 70", "70 to 90", "top tenth"], np.round(100 * (np.exp(beta) - 1), 2).tolist())); say(res["tenths_within_sector_vs_middle_pct"])
     if "steps" in sys.argv:                                     # only the first part, with the second part's earlier figures kept
         old = json.loads((OUT / "FEEL_PRICE.json").read_text()); old.update(res); (OUT / "FEEL_PRICE.json").write_text(json.dumps(old, indent=1)); return
-    # out of sample: 10 km squares not seen
-    del D, C, V, full, X; u = s.sample(1_500_000, random_state=5).reset_index(drop=True) if len(s) > 1_500_000 else s; xy = pq.read_table("research/data/ew_positions.parquet", columns=["postcode", "x", "y"]).to_pandas(); xy["postcode"] = xy.postcode.astype("category"); xy = xy.groupby("postcode", observed=True)[["x", "y"]].mean(); u = u.join(xy, on="postcode"); ar = pd.read_parquet("research/data/signals/area_postcode.parquet").drop_duplicates("postcode").set_index("postcode").drop(columns=["x", "y"], errors="ignore").select_dtypes("number"); u = u.join(ar, on="postcode", rsuffix="_a")
+    unseen(s, res)
+
+
+def unseen(s, res):
+    """Out of sample: 10 km squares not seen. 600,000 sales keep it to about 3 GB."""
+    u = s.sample(600_000, random_state=5).reset_index(drop=True) if len(s) > 600_000 else s; xy = pq.read_table("research/data/ew_positions.parquet", columns=["postcode", "x", "y"]).to_pandas(); xy["postcode"] = xy.postcode.astype("category"); xy = xy.groupby("postcode", observed=True)[["x", "y"]].mean(); u = u.join(xy, on="postcode"); ar = pd.read_parquet("research/data/signals/area_postcode.parquet").drop_duplicates("postcode").set_index("postcode").drop(columns=["x", "y"], errors="ignore").select_dtypes("number"); u = u.join(ar, on="postcode", rsuffix="_a")
     cell = (u.x // 10000).fillna(0).astype(int) * 1000 + (u.y // 10000).fillna(0).astype(int); fold = cell.map({c: k % 4 for k, c in enumerate(np.random.default_rng(7).permutation(cell.unique()))}).to_numpy(); yy = np.log(u.price.to_numpy(float)); u["type"] = pd.factorize(u.ptype.astype(str))[0]; u["new"], u["lease"] = u.is_new.astype(float), u.leasehold.astype(float)
     base = ["year", "type", "new", "lease", "log_floor", "garden", "storeys", "x", "y", "log300", "log1k", "sun_equinox"] + OLD + list(ar.columns); par = dict(objective="l2", learning_rate=.1, num_leaves=127, min_data_in_leaf=200, feature_fraction=.6, bagging_fraction=.7, bagging_freq=1, verbose=-1, seed=7, num_threads=4); E = {}
     for name, cols in (("old", base), ("with_beauty", base + BEAUTY), ("with_all", base + BEAUTY + COMMAND + SHAPE + FILL)):
