@@ -2,13 +2,13 @@
  "every home seen": [
   {
    "band": "(-0.5, 5.5]",
-   "homes": 1812.0,
-   "six": 0.0944,
-   "year": 0.1347,
-   "late": 0.0743,
-   "live": 0.0355,
-   "with_cert": 0.0375,
-   "has_cert": 0.1943
+   "homes": 1818.0,
+   "six": 0.0957,
+   "year": 0.1359,
+   "late": 0.0748,
+   "live": 0.0354,
+   "with_cert": 0.0374,
+   "has_cert": 0.1942
   },
   {
    "band": "(11.5, 23.5]",
@@ -16,9 +16,9 @@
    "six": 0.0385,
    "year": 0.0597,
    "late": 0.0359,
-   "live": 0.0347,
+   "live": 0.0348,
    "with_cert": 0.0375,
-   "has_cert": 0.1618
+   "has_cert": 0.1605
   },
   {
    "band": "(23.5, 47.5]",
@@ -28,39 +28,39 @@
    "late": 0.0175,
    "live": 0.0329,
    "with_cert": 0.0351,
-   "has_cert": 0.1547
+   "has_cert": 0.1562
   },
   {
    "band": "(5.5, 11.5]",
-   "homes": 632.0,
-   "six": 0.0459,
-   "year": 0.0696,
-   "late": 0.0448,
+   "homes": 628.0,
+   "six": 0.0462,
+   "year": 0.0701,
+   "late": 0.0451,
    "live": 0.0352,
-   "with_cert": 0.0371,
-   "has_cert": 0.1535
+   "with_cert": 0.0372,
+   "has_cert": 0.1545
   }
  ],
  "and no sale certificate under a year old": [
   {
    "band": "(-0.5, 5.5]",
-   "homes": 1720.0,
-   "six": 0.0808,
-   "year": 0.1163,
-   "late": 0.0639,
-   "live": 0.0342,
-   "with_cert": 0.0363,
-   "has_cert": 0.1512
+   "homes": 1724.0,
+   "six": 0.0812,
+   "year": 0.1166,
+   "late": 0.065,
+   "live": 0.0341,
+   "with_cert": 0.0361,
+   "has_cert": 0.1502
   },
   {
    "band": "(11.5, 23.5]",
-   "homes": 740.0,
-   "six": 0.0351,
+   "homes": 739.0,
+   "six": 0.0352,
    "year": 0.0568,
-   "late": 0.0364,
-   "live": 0.0343,
+   "late": 0.0365,
+   "live": 0.0344,
    "with_cert": 0.0372,
-   "has_cert": 0.1459
+   "has_cert": 0.1434
   },
   {
    "band": "(23.5, 47.5]",
@@ -69,18 +69,18 @@
    "year": 0.0231,
    "late": 0.0162,
    "live": 0.0327,
-   "with_cert": 0.0349,
-   "has_cert": 0.1474
+   "with_cert": 0.035,
+   "has_cert": 0.1488
   },
   {
    "band": "(5.5, 11.5]",
-   "homes": 619.0,
-   "six": 0.0404,
-   "year": 0.063,
-   "late": 0.0438,
-   "live": 0.0346,
+   "homes": 615.0,
+   "six": 0.0407,
+   "year": 0.0634,
+   "late": 0.0441,
+   "live": 0.0347,
    "with_cert": 0.0366,
-   "has_cert": 0.1357
+   "has_cert": 0.1366
   }
  ]
 }

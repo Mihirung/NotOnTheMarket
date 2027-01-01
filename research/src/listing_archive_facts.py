@@ -17,9 +17,9 @@ MONEY = re.compile(r"(?:\u00a3|GBP)\s?(\d{1,3}(?:[,.]\d{3})+|\d{5,8})(?:\.\d\d)?
 WORDS = [("let", r"let agreed|let stc|\bto let\b|\bto rent\b|for rent|\bpcm\b|per calendar month|per month|now let\b|tenancy info"),
          ("gone", r"withdrawn|no longer (?:available|on the market)|property not found|off the market|not currently available"),
          ("offer", r"sold stc|sold \(?stc|\bsstc\b|\bstc\b|sold subject|under offer|sale agreed|offer accepted|reserved\b"),
-         ("sold", r"\bsold\b(?! as seen| by| with| to | on | in | separately)|completed\b|recently sold"),
+         ("sold", r"\bsold\b(?!\s*[|:]*\s*no\b)(?! as seen| by| with| to | on | in | separately)|completed\b|recently sold"),
          ("sale", r"for sale|offers? (?:over|in|around|from)|in excess of|oieo|oiro|guide price|asking price|fixed price|auction guide|\bavailable\b|new instruction|new to (?:the )?market")]
-WORDS = [(n, re.compile("(?i)" + w)) for n, w in WORDS]; CUT = re.compile(r"(?i)price (?:reduction|reduced|drop|change)|\breduced\b(?! (?:rate|vat|headroom|mobility|energy|bill|to clear))|new price|newly reduced|was \u00a3|previously \u00a3"); MENU = re.compile(r"(?i)for sale (?:\| )*(?:property |properties )?(?:to (?:let|rent))|properties for sale|property for sale (?:\| )|for sale by|homes? for sale|houses? for sale|let agreed (?:\| )*sold")
+WORDS = [(n, re.compile("(?i)" + w)) for n, w in WORDS]; PC = re.compile(r"\b([A-Z]{1,2}\d[\dA-Z]?)\s?(\d[A-Z]{2})\b"); CUT = re.compile(r"(?i)price (?:reduction|reduced|drop|change)|\breduced\b(?! (?:rate|vat|headroom|mobility|energy|bill|to clear))|new price|newly reduced|was \u00a3|previously \u00a3"); MENU = re.compile(r"(?i)for sale (?:\| )*(?:property |properties )?(?:to (?:let|rent))|properties for sale|property for sale (?:\| )|for sale by|homes? for sale|houses? for sale|let agreed (?:\| )*sold")
 
 
 def money(t):
@@ -39,13 +39,23 @@ def facts(r):
     if kind in ("sale", "") and got["sold"] < min(200, got["sale"] + 120):
         kind = "sold"
     kind = said or ("offer" if re.search(r"(?i)stc|under offer|sale agreed", r.alt) else kind); cut = any(min(abs(x.start() - s) for s in spots) < 500 for x in CUT.finditer(t))
-    return text, told, kind, cut, bool(m)
+    rent = re.search(r"(?i)\bto let\b|\bto rent\b|for rent|\bpcm\b", MENU.sub(" ", r.meta[:300])); lost = re.search(r"(?i)(?:property|page|listing) not found|no records were found|no longer available", r.meta[:200] + " " + t[:200])
+    sells = re.search(r"(?i)for sale\b(?!.{0,12}to let)", r.meta[:200] + " " + (t[h:h + 120] if h >= 0 else ""))
+    if kind == "let" and near and (min(near)[0] < 400 or sells) and not rent:                                       # a house price beside the address is not a rent: "to let" came from a menu or a sitting tenant
+        rest = {n: v for n, v in got.items() if n not in ("let", "gone")}; first = min(rest, key=rest.get); kind = "offer" if rest["offer"] < 500 else first if rest[first] < 700 else "sale"
+    if lost:
+        kind, text, told = "gone", np.nan, np.nan                                                        # any price on it is another home's
+    elif kind == "" and near and min(near)[0] < 400:
+        kind = "sale"
+    pcs = [(min(abs(x.start() - s) for s in spots), x[1], x[2]) for x in PC.finditer(t)]; pcs = [(0, x[1], x[2]) for x in PC.finditer(r.meta)] + [x for x in pcs if x[0] < 160]; home = tuple(r.postcode.split(" ")) if " " in r.postcode else ("", "")
+    place = "" if not pcs or not home[0] else "same" if any((a, b) == home for _, a, b in pcs) else "near" if any(a == home[0] for _, a, _ in pcs) else "other"            # the page's own postcode against the home's
+    return text, told, kind, cut, bool(m), place
 
 
 def main(D):
-    P = pd.read_parquet(f"{D}/plan.parquet"); T = pd.concat([pd.read_parquet(f) for f in sorted(glob.glob(f"{D}/text/*.parquet"))]).set_index("row"); X = P.join(T, how="inner"); X = X[X.status == 200]; f = [facts(r) for r in X.itertuples()]
-    X["ask"], X["told"], X["kind"], X["says_cut"], X["any"] = zip(*f); X["let_url"] = X["let"]; both = X.ask.notna() & X.told.notna(); same = (X.ask / X.told - 1).abs() < .005; print(f"{len(X):,} pages; a price on {X.ask.notna().mean():.0%}, given to search engines on {X.told.notna().mean():.0%}; where both, the same on {same[both].mean():.1%} of {both.sum():,}"); print(X.kind.replace("", "none").value_counts().to_dict(), "says reduced", int(X.says_cut.sum()))
-    X["price"] = np.where(both & ~same, np.nan, X.ask.fillna(X.told)); X.drop(columns=["meta", "ld", "alt", "text"]).to_parquet(f"{D}/facts.parquet", index=False); return X
+    P = pd.read_parquet(f"{D}/plan.parquet"); T = pd.concat([pd.read_parquet(f) for f in sorted(glob.glob(f"{D}/text/*.parquet"))]).set_index("row"); X = P.join(T, how="inner"); X = X[X.status == 200]; t = pd.read_parquet("research/data/live/transactions.parquet", columns=["key", "postcode"]); t = t[t.key.isin(X.key.unique())].drop_duplicates("key", keep="last").set_index("key").postcode.astype(str); X["postcode"] = X.key.map(t).fillna(""); f = [facts(r) for r in X.itertuples()]
+    X["ask"], X["told"], X["kind"], X["says_cut"], X["any"], X["place"] = zip(*f); X["let_url"] = X["let"]; both = X.ask.notna() & X.told.notna(); same = (X.ask / X.told - 1).abs() < .005; print(f"{len(X):,} pages; a price on {X.ask.notna().mean():.0%}, given to search engines on {X.told.notna().mean():.0%}; where both, the same on {same[both].mean():.1%} of {both.sum():,}"); print(X.kind.replace("", "none").value_counts().to_dict(), "says reduced", int(X.says_cut.sum())); print("the page's own postcode:", X.place.replace("", "not given").value_counts().to_dict()); X = X[X.place != "other"]; both, same = both[X.index], same[X.index]
+    X["price"] = np.where(both & ~same, np.nan, X.ask.fillna(X.told)); X.drop(columns=["postcode", "meta", "ld", "alt", "text"]).to_parquet(f"{D}/facts.parquet", index=False); return X
 
 
 if __name__ == "__main__":

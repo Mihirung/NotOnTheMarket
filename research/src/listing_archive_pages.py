@@ -8,6 +8,7 @@ One connection, one request every two seconds. Common Crawl asks anyone it has b
 first refusal this stops and will not start again until then. It never tries another way in.
 
     python listing_archive_pages.py plan <folder> <folder of crawls>      which pages, most useful first: <folder>/plan.parquet
+    python listing_archive_pages.py carry <folder> <older folder>         keeps the pages read under an older plan: <folder>/have.parquet
     python listing_archive_pages.py read <folder> [how many]              reads on from where it stopped: <folder>/text/NNNN.parquet
 """
 import gzip
@@ -27,7 +28,7 @@ import requests
 from listing_archive_index import GAP, allowed, refused
 
 BASE = "https://data.commoncrawl.org/"; BATCH = 250; HOUSE = r"(?:\u00a3|&pound;|\\u00a3|price\"?\s*:\s*\"?)\s?(?:[3-9]\d|\d{3}),?\d{3}(?!\d)|\u00a3\s?\d,\d{3},\d{3}"
-AUCTION = r"auction|hammer|suttonkersh|strettons|sdlp|bidx|pattinson"
+AUCTION = r"auction|hammer|suttonkersh|strettons|sdlp|bidx|pattinson"; SALE = r"(?i)for-?sale|/sales?/|propert(?:y|ies)|/buy|residential|listing|details"
 
 
 def plan(D, G):
@@ -41,7 +42,8 @@ def plan(D, G):
     S = S.merge(w, on=["url", "at"]).drop_duplicates(["url", "warc_filename"]); g = S.groupby(["key", "bought"]); S["months"] = g["at"].transform("nunique"); S["agents"] = g.agent.transform("nunique"); S["last"] = g["at"].transform("max")
     h = S.sort_values("fetch_time").groupby(["key", "bought", "agent"]).cumcount(); r = S.sort_values("fetch_time", ascending=False).groupby(["key", "bought", "agent"]).cumcount(); S["edge"] = (h.reindex(S.index) == 0) | (r.reindex(S.index) == 0); end = int(ym.max())
     far = S["last"] + 12 <= end; S["turn"] = np.select([S.auction, (S.agents > 1) & S.edge, far & (S.months > 1) & S.edge, far & S.edge, (S.months > 1) & S.edge, S.edge], [9, 0, 1, 2, 3, 4], 5)
-    S["mix"] = pd.util.hash_array((S.key * 31 + S.bought).to_numpy("int64")); S["turn"] = np.where(S.auction, 9, S.groupby(["key", "bought"]).turn.transform("min") + np.where(S.edge, 0, 5)); S = S.sort_values(["turn", "mix", "agent", "fetch_time"]).reset_index(drop=True); S.to_parquet(D / "plan.parquet", index=False); print(S.groupby("turn").agg(pages=("url", "size"), homes=("key", "nunique"), sites=("agent", "nunique"), kb=("warc_record_length", lambda v: round(v.mean() / 1000))).to_string())
+    S["mix"] = pd.util.hash_array((S.key * 31 + S.bought).to_numpy("int64")); S["turn"] = np.where(S.auction, 9, S.groupby(["key", "bought"]).turn.transform("min") + np.where(S.edge, 0, 5)); n = S.groupby("agent").key.transform("nunique"); S.loc[(n <= 20) & ~S.url.str.contains(SALE), "turn"] = 10           # a small site whose addresses do not speak of property: a society, a cottage, an architect
+    S = S.sort_values(["turn", "mix", "agent", "fetch_time"]).reset_index(drop=True); S.to_parquet(D / "plan.parquet", index=False); print(S.groupby("turn").agg(pages=("url", "size"), homes=("key", "nunique"), sites=("agent", "nunique"), kb=("warc_record_length", lambda v: round(v.mean() / 1000))).to_string())
 
 
 def tidy(b):
@@ -59,8 +61,14 @@ def cut(t, words):
     a = max(t.find("\u00a7"), 0); m = re.search(words, t) if words else None; b = m.start() if m else a; lo, hi = max(min(a, b) - 600, 0), max(a + 1500, b + 1900); return t[lo:min(hi, lo + 5000)]
 
 
+def carry(D, old):
+    """Nothing is asked for twice: pages read under an older plan are kept by where they lie in the archive."""
+    P = pd.read_parquet(Path(old) / "plan.parquet", columns=["warc_filename", "warc_record_offset"]); T = [pd.read_parquet(f) for f in sorted((Path(old) / "text").glob("*.parquet"))]; H = Path(old) / "have.parquet"
+    d = P.join(pd.concat(T).set_index("row"), how="inner"); d = pd.concat([d, pd.read_parquet(H)]) if H.exists() else d; d.drop_duplicates(["warc_filename", "warc_record_offset"]).to_parquet(Path(D) / "have.parquet", index=False); print(f"{len(d):,} pages kept")
+
+
 def read(D, most=10 ** 9):
-    D = Path(D); P = pd.read_parquet(D / "plan.parquet"); (D / "text").mkdir(exist_ok=True); web = requests.Session(); web.headers["User-Agent"] = "research-client/1.0"; allowed(); last, t0, n = 0., time.time(), 0; seen, sells = Counter(), Counter()
+    D = Path(D); P = pd.read_parquet(D / "plan.parquet"); (D / "text").mkdir(exist_ok=True); web = requests.Session(); web.headers["User-Agent"] = "research-client/1.0"; allowed(); last, t0, n = 0., time.time(), 0; seen, sells = Counter(), Counter(); H = D / "have.parquet"; have = {(r[0], r[1]): r[2:] for r in pd.read_parquet(H).itertuples(index=False, name=None)} if H.exists() else {}
 
     def learn(d):                                                                                   # a site with no house price on its first eight pages is not selling homes
         for a, ok in zip(P.agent.iloc[d.row], (d.text + d.ld + d.meta).str.contains(HOUSE)):
@@ -75,6 +83,8 @@ def read(D, most=10 ** 9):
         for r in P.iloc[b:b + BATCH].itertuples():
             if seen[r.agent] >= 8 and not sells[r.agent]:
                 continue
+            if (r.warc_filename, r.warc_record_offset) in have:
+                out.append((r.Index, *have[r.warc_filename, r.warc_record_offset])); continue
             for k in range(6):
                 time.sleep(max(0, last + GAP - time.time())); last = time.time()
                 try:
@@ -92,4 +102,4 @@ def read(D, most=10 ** 9):
 
 
 if __name__ == "__main__":
-    a = sys.argv; {"plan": lambda: plan(a[2], a[3]), "read": lambda: read(a[2], *map(int, a[3:]))}[a[1]]()
+    a = sys.argv; {"plan": lambda: plan(a[2], a[3]), "carry": lambda: carry(a[2], a[3]), "read": lambda: read(a[2], *map(int, a[3:]))}[a[1]]()

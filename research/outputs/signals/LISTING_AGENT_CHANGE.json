@@ -1,62 +1,62 @@
 {
  "moved to another agent, 6 months": {
-  "homes": 79,
-  "sold": 0.063,
-  "like_homes_with_one_agent": 0.148,
-  "gap": -0.084,
+  "homes": 62,
+  "sold": 0.081,
+  "like_homes_with_one_agent": 0.161,
+  "gap": -0.08,
   "range": [
-   -0.138,
-   -0.027
+   -0.147,
+   -0.004
   ]
  },
  "with two at once, 6 months": {
-  "homes": 38,
-  "sold": 0.158,
-  "like_homes_with_one_agent": 0.124,
-  "gap": 0.034,
+  "homes": 26,
+  "sold": 0.115,
+  "like_homes_with_one_agent": 0.137,
+  "gap": -0.022,
   "range": [
-   -0.072,
-   0.159
+   -0.115,
+   0.085
   ]
  },
  "moved to another agent, 12 months": {
-  "homes": 61,
-  "sold": 0.131,
-  "like_homes_with_one_agent": 0.178,
-  "gap": -0.047,
+  "homes": 48,
+  "sold": 0.146,
+  "like_homes_with_one_agent": 0.192,
+  "gap": -0.046,
   "range": [
-   -0.134,
-   0.046
+   -0.153,
+   0.071
   ]
  },
  "with two at once, 12 months": {
-  "homes": 26,
-  "sold": 0.192,
-  "like_homes_with_one_agent": 0.156,
-  "gap": 0.036,
+  "homes": 20,
+  "sold": 0.1,
+  "like_homes_with_one_agent": 0.174,
+  "gap": -0.074,
   "range": [
-   -0.108,
-   0.189
+   -0.167,
+   0.046
   ]
  },
  "moved to another agent, 18 months": {
-  "homes": 34,
-  "sold": 0.118,
+  "homes": 25,
+  "sold": 0.12,
   "like_homes_with_one_agent": 0.159,
-  "gap": -0.042,
+  "gap": -0.039,
   "range": [
-   -0.143,
-   0.079
+   -0.153,
+   0.093
   ]
  },
  "with two at once, 18 months": {
-  "homes": 16,
-  "sold": 0.188,
-  "like_homes_with_one_agent": 0.158,
-  "gap": 0.029,
+  "homes": 12,
+  "sold": 0.083,
+  "like_homes_with_one_agent": 0.187,
+  "gap": -0.104,
   "range": [
-   -0.162,
-   0.246
+   -0.233,
+   0.074
   ]
  }
 }

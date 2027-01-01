@@ -29,6 +29,7 @@ import pyarrow.parquet as pq
 T0 = time.time(); SHORT = {"rd": "road", "ave": "avenue", "av": "avenue", "cres": "crescent", "gdns": "gardens", "gdn": "gardens", "cl": "close", "dr": "drive", "ln": "lane", "terr": "terrace", "sq": "square", "pl": "place"}
 LET = r"(?i)to-?let|to-?rent|for-?rent|letting|/rent|-rent[-/]|/let/|rental|student|short-?let|per-month|pcm"; TRADE = r"(?i)commercial|retail|office|industrial|warehouse|business|land-for|garage|parking|hotel|holiday|cottages/|restaurant|planning|company|companies|charity|school|sold-prices|house-?prices|epc|council-?tax|street-?check"
 PART = {"flat", "apartment", "apt", "unit", "studio", "suite", "room", "plot", "floor", "penthouse", "maisonette", "annexe", "annex", "block"}
+COMMON = {"street", "sale", "road", "property", "new", "house", "for", "to", "let", "hill", "green"}                # also the names of towns: Street in Somerset, Sale in Trafford
 PC = re.compile(r"(?<![a-z0-9])([a-z]{1,2}[0-9][0-9a-z]?)[ ]?([0-9][a-z]{2})(?![a-z0-9])")
 
 
@@ -73,8 +74,8 @@ def pages(f):
 
 
 def match(D, G):
-    D = Path(D); H = pq.read_table(D / "homes.parquet", columns=["h", "key"]); hh, hk = H["h"].to_numpy(), H["key"].to_numpy(); lc = pq.read_table(D / "homes.parquet", columns=["line"])["line"].to_numpy(); L = [[frozenset(words(v)) for v in c.split(", ")[1:]] for c in pd.read_parquet(D / "lines.parquet").line]; del H
-    t = pd.read_parquet("research/data/live/transactions.parquet", columns=["key", "postcode"]).drop_duplicates("key", keep="last"); o = np.argsort(t.key.to_numpy()); tk = t.key.to_numpy()[o]; pcs = t.postcode.astype("category"); tp = pcs.cat.codes.to_numpy()[o]; names = pcs.cat.categories.astype(str); del t; say("homes read"); out = []
+    D = Path(D); H = pq.read_table(D / "homes.parquet", columns=["h", "key"]); hh, hk = H["h"].to_numpy(), H["key"].to_numpy(); lc = pq.read_table(D / "homes.parquet", columns=["line"])["line"].to_numpy(); L = [[v for v in (frozenset(words(v)) for v in c.split(", ")[1:]) if v - COMMON] for c in pd.read_parquet(D / "lines.parquet").line]; del H
+    t = pd.read_parquet("research/data/live/transactions.parquet", columns=["key", "postcode"]).drop_duplicates("key", keep="last"); o = np.argsort(t.key.to_numpy()); tk = t.key.to_numpy()[o]; pcs = t.postcode.astype("category"); tp = pcs.cat.codes.to_numpy()[o]; names = pcs.cat.categories.astype(str); area = [v.split(" ")[0].lower() if len(v.split(" ")[0]) > 2 else "-" for v in names]; del t; say("homes read"); out = []
     for f in sorted(glob.glob(f"{G}/*.parquet")):
         keep = D / "matched" / Path(f).name; keep.parent.mkdir(exist_ok=True)
         if keep.exists():
@@ -87,7 +88,8 @@ def match(D, G):
                 for n in range(2, min(9, len(w) - a) + 1):
                     s.append(" ".join(w[a:a + n])); i.append(r); n0.append((a << 8) + n)
         h = code(s); i, n0 = np.array(i), np.array(n0); lo = np.searchsorted(hh, h); hi = np.searchsorted(hh, h, "right"); k = np.flatnonzero((hi > lo) & (hi - lo < 4000)); c = (hi - lo)[k]; j = np.repeat(k, c); at = np.arange(c.sum()) - np.repeat(np.cumsum(c) - c, c) + np.repeat(lo[k], c); x = pd.DataFrame({"r": i[j], "a": n0[j] >> 8, "n": n0[j] & 255, "row": at, "key": hk[at]}); del s, h
-        x["pc"] = tp[np.minimum(np.searchsorted(tk, x.key.to_numpy()), len(tk) - 1)]; want = pd.Index(names).get_indexer(d.pc)[x.r]; has = (d.pc != "").to_numpy()[x.r]; same = want == x.pc.to_numpy(); W = [set(w) for w in d.w]; near = np.fromiter((any(v and v <= W[r] for v in L[q]) for q, r in zip(lc[x.row.to_numpy()], x.r)), bool, len(x))
+        x["pc"] = tp[np.minimum(np.searchsorted(tk, x.key.to_numpy()), len(tk) - 1)]; want = pd.Index(names).get_indexer(d.pc)[x.r]; has = (d.pc != "").to_numpy()[x.r]; same = want == x.pc.to_numpy(); R = {q: set(d.w[i[q]][:n0[q] >> 8] + d.w[i[q]][(n0[q] >> 8) + (n0[q] & 255):]) for q in k.tolist()}      # the address without the number and street: "65 high street tranent" is not in the town of Street
+        near = np.fromiter((area[p] in R[q] or any(v <= R[q] for v in L[l]) for l, q, p in zip(lc[at], j.tolist(), x.pc)), bool, len(x))
         part = np.fromiter((any(v in PART for v in d.w[r][max(0, a - 3):a]) for r, a in zip(x.r, x.a)), bool, len(x)); x["exact"] = has & same; x = x[(x.exact | (~has & near)) & ~part]
         x = x.sort_values(["r", "exact", "n"], ascending=[True, False, False]); b = x.groupby("r").n.transform("first"); x = x[x.n == b].drop_duplicates(["r", "key"]); x = x[~x.r.duplicated(keep=False)]                 # the longest run, and only one home that it could be
         y = d.loc[x.r, ["agent", "url", "at", "let"]].reset_index(drop=True); y["key"], y["exact"] = x.key.to_numpy(), x.exact.to_numpy(); y.to_parquet(keep, index=False); out.append(y); say(Path(f).stem, f"{len(d):,} pages, {len(y):,} a known home ({y.exact.mean():.0%} by postcode), {int((~y['let']).sum()):,} not lettings")
