@@ -1,0 +1,366 @@
+{
+ "photos": 53487,
+ "homes_within_m": 150,
+ "mean": 3.47,
+ "reliability": 0.741,
+ "cut": [
+  5.25,
+  1.75
+ ],
+ "measures": {
+  "u_open": {
+   "top": 0.47,
+   "bottom": 0.529,
+   "rank_corr": -0.077,
+   "same_density": -0.102
+  },
+  "u_long": {
+   "top": 0.15,
+   "bottom": 0.108,
+   "rank_corr": 0.083,
+   "same_density": -0.028
+  },
+  "u_longest_km": {
+   "top": 14.57,
+   "bottom": 13.548,
+   "rank_corr": 0.031,
+   "same_density": -0.045
+  },
+  "u_water": {
+   "top": 0.06,
+   "bottom": 0.021,
+   "rank_corr": 0.163,
+   "same_density": 0.092
+  },
+  "u_tidal": {
+   "top": 0.02,
+   "bottom": 0.007,
+   "rank_corr": 0.015,
+   "same_density": 0.015
+  },
+  "u_hills": {
+   "top": 0.053,
+   "bottom": 0.034,
+   "rank_corr": 0.052,
+   "same_density": 0.01
+  },
+  "u_overlooked": {
+   "top": 0.176,
+   "bottom": 0.311,
+   "rank_corr": -0.219,
+   "same_density": -0.043
+  },
+  "plot_open": {
+   "top": 193.919,
+   "bottom": 172.792,
+   "rank_corr": 0.086,
+   "same_density": 0.024
+  },
+  "lm_n": {
+   "top": 2.732,
+   "bottom": 1.848,
+   "rank_corr": 0.053,
+   "same_density": -0.008
+  },
+  "ground": {
+   "top": 98.215,
+   "bottom": 68.495,
+   "rank_corr": 0.114,
+   "same_density": 0.063
+  },
+  "across_near": {
+   "top": 0.026,
+   "bottom": 0.009,
+   "rank_corr": 0.144,
+   "same_density": 0.069
+  },
+  "across_far": {
+   "top": 0.003,
+   "bottom": 0.002,
+   "rank_corr": 0.02,
+   "same_density": 0.002
+  },
+  "open_sea": {
+   "top": 0.009,
+   "bottom": 0.004,
+   "rank_corr": 0.006,
+   "same_density": -0.009
+  },
+  "shores": {
+   "top": 0.511,
+   "bottom": 0.19,
+   "rank_corr": 0.126,
+   "same_density": 0.067
+  },
+  "framed": {
+   "top": 0.009,
+   "bottom": 0.003,
+   "rank_corr": 0.116,
+   "same_density": 0.053
+  },
+  "layers": {
+   "top": 0.926,
+   "bottom": 0.688,
+   "rank_corr": 0.129,
+   "same_density": -0.0
+  },
+  "rise_beyond": {
+   "top": 1.73,
+   "bottom": 0.518,
+   "rank_corr": 0.165,
+   "same_density": 0.095
+  },
+  "skyline": {
+   "top": 9.492,
+   "bottom": 8.481,
+   "rank_corr": 0.08,
+   "same_density": 0.051
+  },
+  "far_shore_near": {
+   "top": -10.065,
+   "bottom": -10.178,
+   "rank_corr": -0.012,
+   "same_density": 0.013
+  },
+  "across_deg": {
+   "top": 16.644,
+   "bottom": 12.293,
+   "rank_corr": -0.037,
+   "same_density": -0.005
+  },
+  "water_deg": {
+   "top": 22.968,
+   "bottom": 18.13,
+   "rank_corr": -0.04,
+   "same_density": -0.01
+  },
+  "stands_above": {
+   "top": 2.75,
+   "bottom": 2.069,
+   "rank_corr": 0.03,
+   "same_density": -0.004
+  },
+  "hill_behind": {
+   "top": 17.594,
+   "bottom": 6.942,
+   "rank_corr": 0.146,
+   "same_density": 0.135
+  },
+  "relief": {
+   "top": 20.83,
+   "bottom": 11.144,
+   "rank_corr": 0.194,
+   "same_density": 0.16
+  },
+  "trees_eye": {
+   "top": 0.624,
+   "bottom": 0.483,
+   "rank_corr": 0.189,
+   "same_density": 0.099
+  },
+  "roofs_eye": {
+   "top": 0.237,
+   "bottom": 0.513,
+   "rank_corr": -0.323,
+   "same_density": -0.107
+  },
+  "built_100": {
+   "top": 0.061,
+   "bottom": 0.159,
+   "rank_corr": -0.321,
+   "same_density": -0.096
+  },
+  "homes_300": {
+   "top": 86.458,
+   "bottom": 344.73,
+   "rank_corr": -0.343,
+   "same_density": -0.007
+  },
+  "homes_1km": {
+   "top": 757.356,
+   "bottom": 3059.12,
+   "rank_corr": -0.341,
+   "same_density": -0.084
+  },
+  "sun_energy": {
+   "top": 10.391,
+   "bottom": 10.334,
+   "rank_corr": 0.031,
+   "same_density": 0.01
+  },
+  "cloud": {
+   "top": 46.269,
+   "bottom": 45.602,
+   "rank_corr": 0.055,
+   "same_density": 0.042
+  },
+  "open_sky": {
+   "top": -10.449,
+   "bottom": -11.373,
+   "rank_corr": -0.019,
+   "same_density": -0.051
+  },
+  "water_3km": {
+   "top": 0.04,
+   "bottom": 0.036,
+   "rank_corr": -0.076,
+   "same_density": -0.008
+  },
+  "water_sides": {
+   "top": 0.105,
+   "bottom": 0.094,
+   "rank_corr": -0.036,
+   "same_density": 0.02
+  },
+  "far_shore_m": {
+   "top": 5009.47,
+   "bottom": 6781.112,
+   "rank_corr": -0.12,
+   "same_density": -0.105
+  }
+ },
+ "light": {
+  "sun_energy": {
+   "alone": 0.025,
+   "view_held_the_same": [
+    0.0,
+    -0.024,
+    0.023
+   ]
+  },
+  "cloud": {
+   "alone": 0.094,
+   "view_held_the_same": [
+    -0.003,
+    -0.019,
+    0.015
+   ]
+  },
+  "open_sky": {
+   "alone": 0.004,
+   "view_held_the_same": [
+    0.023,
+    0.014,
+    0.031
+   ]
+  },
+  "water_3km": {
+   "alone": 0.008,
+   "view_held_the_same": [
+    0.008,
+    -0.004,
+    0.019
+   ]
+  },
+  "water_sides": {
+   "alone": 0.016,
+   "view_held_the_same": [
+    0.015,
+    0.004,
+    0.026
+   ]
+  }
+ },
+ "fits": {
+  "crowding": {
+   "corr": 0.349,
+   "of_what_is_possible": 0.405
+  },
+  "plain_views": {
+   "corr": 0.427,
+   "of_what_is_possible": 0.496,
+   "gain": [
+    0.079,
+    0.067,
+    0.091
+   ]
+  },
+  "plus_place": {
+   "corr": 0.443,
+   "of_what_is_possible": 0.514,
+   "gain": [
+    0.015,
+    0.013,
+    0.018
+   ]
+  },
+  "plus_shape": {
+   "corr": 0.446,
+   "of_what_is_possible": 0.518,
+   "gain": [
+    0.003,
+    0.002,
+    0.005
+   ]
+  },
+  "plus_light": {
+   "corr": 0.446,
+   "of_what_is_possible": 0.518,
+   "gain": [
+    0.001,
+    -0.001,
+    0.002
+   ]
+  },
+  "light_only": {
+   "corr": 0.177,
+   "of_what_is_possible": 0.206
+  },
+  "six": {
+   "corr": 0.405,
+   "of_what_is_possible": 0.471
+  }
+ },
+ "people_by_our_tenth": [
+  2.38,
+  2.74,
+  3.07,
+  3.32,
+  3.52,
+  3.59,
+  3.75,
+  3.84,
+  4.02,
+  4.46
+ ],
+ "rated_7_plus_by_our_tenth": [
+  0.001,
+  0.001,
+  0.003,
+  0.003,
+  0.004,
+  0.003,
+  0.006,
+  0.007,
+  0.011,
+  0.039
+ ],
+ "with_water_in_view": {
+  "photos": 8305,
+  "across_near": 0.199,
+  "across_deg": 0.097,
+  "far_shore_near": 0.137,
+  "framed": 0.155,
+  "shores": 0.19,
+  "open_sea": 0.053,
+  "rise_beyond": 0.227,
+  "layers": 0.155,
+  "skyline": 0.083,
+  "built_100": -0.303,
+  "homes_300": -0.303,
+  "hill_behind": 0.137,
+  "stands_above": 0.087,
+  "water_3km": -0.015,
+  "relief": 0.178
+ },
+ "shape_where_water_in_sight": {
+  "photos": 8305,
+  "without": 0.43,
+  "with_shape": 0.439,
+  "gain": [
+   0.009,
+   0.001,
+   0.016
+  ]
+ }
+}

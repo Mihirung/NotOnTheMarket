@@ -69,6 +69,17 @@ def land(x, y, face):
 LIGHT = ["sun_energy", "cloud", "open_sky", "water_3km", "water_sides"]
 
 
+def sky_one(job):
+    cell, g = job; h = pq.read_table(Path(L.NAT) / "cells" / f"{cell}.parquet", columns=["x", "y", "u_horizon"]).to_pandas(); dd, j = cKDTree(h[["x", "y"]].to_numpy(float)).query(g[["e", "n"]].to_numpy(), k=K, distance_upper_bound=NEAR)
+    return pd.Series(np.nanmean(np.where(np.isfinite(dd), h.u_horizon.to_numpy()[np.minimum(j, len(h) - 1)], np.nan), 1), index=g.index)
+
+
+def sky(d):
+    """How low the skyline sits round the nearest homes, upstairs (higher is more open)."""
+    cell = (d.e // 10000).astype(int).astype(str) + "_" + (d.n // 10000).astype(int).astype(str)
+    with get_context("fork").Pool(4) as pool: return -pd.concat(pool.imap_unordered(sky_one, list(d.groupby(cell)), chunksize=8)).reindex(d.index).to_numpy()
+
+
 def light(d):
     """Sun through the year, cloud, how much sky is open, and water on how many sides (within 2 km) to throw light back."""
     z = np.load("research/data/climate/chelsa_gb.npz"); lon, lat = Transformer.from_crs(27700, 4326, always_xy=True).transform(d.e.to_numpy(), d.n.to_numpy()); out = {}
@@ -76,7 +87,7 @@ def light(d):
         t = z[k + "_transform"]; a = z[k].mean(0); out[name] = a[((lat - t[5]) / t[4]).astype(int).clip(0, a.shape[0] - 1), ((lon - t[2]) / t[0]).astype(int).clip(0, a.shape[1] - 1)]
     wb = np.load("research/data/far30/far30_wb.npy", mmap_mode="r"); b = np.radians(np.arange(0, 360, 10.)); r = np.arange(90, 2000, 60.); hit = np.zeros((len(d), 36), bool)
     for x in r: hit |= wb[((N1 - d.n.to_numpy()[:, None] - x * np.cos(b)) / RES).astype(int), ((d.e.to_numpy()[:, None] + x * np.sin(b) - E0) / RES).astype(int)] > 0
-    out["water_sides"] = hit.mean(1); out["open_sky"] = -d.u_horizon.to_numpy(); return pd.DataFrame(out, index=d.index)
+    out["water_sides"] = hit.mean(1); out["open_sky"] = sky(d); return pd.DataFrame(out, index=d.index)
 
 
 def one(job):
@@ -108,7 +119,7 @@ def main(votes, work):
         with get_context("fork").Pool(4) as pool: d = pd.concat([x for x in pool.imap_unordered(one, jobs, chunksize=4) if x is not None], ignore_index=True)
         xy = pq.read_table("research/data/ew_positions.parquet", columns=["x", "y"]).to_pandas().to_numpy(np.float32); tree = cKDTree(xy); e = d[["e", "n"]].to_numpy()
         d["homes_300"] = tree.query_ball_point(e, 300, return_length=True, workers=3); d["homes_1km"] = tree.query_ball_point(e, 1000, return_length=True, workers=3); d.to_parquet(keep); print(len(d), "photos matched"); return
-    d = pd.read_parquet(keep).merge(pd.read_parquet(work / "extra.parquet"), on="ID"); y = d.Average.to_numpy(); d = pd.concat([d, light(d)], axis=1)
+    d = pd.read_parquet(keep).merge(pd.read_parquet(work / "extra.parquet"), on="ID"); d["built_100"] = d.built_100.clip(upper=1); y = d.Average.to_numpy(); d = pd.concat([d, light(d)], axis=1)
     d["block"] = (d.e // 50000).astype(int) * 100 + (d.n // 50000).astype(int); rng = np.random.default_rng(7); d["far_shore_near"] = -np.log(d.far_shore_m.fillna(60000.))
     res = dict(photos=len(d), homes_within_m=NEAR, mean=round(float(y.mean()), 2), reliability=round(float(halves(d.Votes, rng)), 3)); hi, lo = y >= np.quantile(y, .9), y <= np.quantile(y, .1); res["cut"] = [float(np.quantile(y, .9)), float(np.quantile(y, .1))]
     ry = pd.Series(y).rank(); band = pd.qcut(np.log1p(d.homes_300).rank(method="first"), 20, labels=False); rows = {}
