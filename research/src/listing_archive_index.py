@@ -4,7 +4,7 @@ Common Crawl keeps an index of every page it copied, sorted by site. This reads 
 without storing them, and keeps the address, the site and the date. It opens no page and asks nothing of the sites. Property portals
 are left out: their terms and their rights in their databases do not allow it.
 
-One request at a time, two seconds apart. Common Crawl asks anyone it has blocked to wait 24 hours (commoncrawl.org/faq), so at the first
+One request at a time, four seconds apart (two was refused after about 5,000 on 1 January 2027). Common Crawl asks anyone it has blocked to wait 24 hours (commoncrawl.org/faq), so at the first
 refusal this stops and will not start again until then. The six crawls from
 September 2022 to October 2023 hold no .co.uk sites (commoncrawl.org/errata/co-uk-cctld-not-included), and those before 2019 have no
 order to search by.
@@ -22,7 +22,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
-BASE = "https://data.commoncrawl.org/"; GAP = 2.; LAST = [0.]; HOLD = "research/data/live/archive_wait_until.txt"; COLS = ["url_host_registered_domain", "url", "fetch_time", "warc_filename", "warc_record_offset", "warc_record_length"]
+BASE = "https://data.commoncrawl.org/"; GAP = 4.; LAST = [0.]; HOLD = "research/data/live/archive_wait_until.txt"; COLS = ["url_host_registered_domain", "url", "fetch_time", "warc_filename", "warc_record_offset", "warc_record_length"]
 PORTAL = ['rightmove.co.uk','zoopla.co.uk','onthemarket.com','primelocation.com','boomin.com','nestoria.co.uk','gumtree.com','home.co.uk','placebuzz.com','mitula.co.uk','trovit.co.uk','nethouseprices.com','mouseprice.com','findaproperty.com','globrix.com','zoomf.com','newhomesforsale.co.uk','propertypal.com','s1homes.com','propertyheads.com','themovemarket.com','openrent.co.uk','spareroom.co.uk','propertynews.com','espc.com','propertylink.net','placestudio.com','thehouseshop.com','onedome.com','purplebricks.co.uk']
 POSTCODE = r'(?i)[^a-z0-9][a-z]{1,2}[0-9][0-9a-z]?[-_+%20]{0,3}[0-9][a-z]{2}([^a-z0-9]|$)'
 STREET = r'(?i)[/_-][0-9]{1,4}[a-z]?[-_+](?:[a-z\']+[-_+]){1,4}(road|street|avenue|close|lane|drive|way|crescent|gardens|grove|court|place|terrace|hill|walk|park|view|mews|green|square|row|rise|parade|croft|mead|meadow|meadows|vale|gate|yard|wharf|quay|common|end|fields?|villas|cottages|mount|bank|orchard|rd|st|ave)([^a-z0-9]|$)'

@@ -4,7 +4,7 @@ The index says where in the archive each page is kept, so each is one small read
 site, and property portals were left out at the first step. What is kept is the page's plain text around the address, in a scratch
 folder that never reaches git; listing_archive_facts.py turns it into a price and a status, and only counts and rates are reported.
 
-One connection, one request every two seconds. Common Crawl asks anyone it has blocked to wait 24 hours (commoncrawl.org/faq), so at the
+One connection, one request every four seconds and at most 4,000 a run, one run a day: at twice that speed it refused us after about 5,000. Common Crawl asks anyone it has blocked to wait 24 hours (commoncrawl.org/faq), so at the
 first refusal this stops and will not start again until then. It never tries another way in.
 
     python listing_archive_pages.py plan <folder> <folder of crawls>      which pages, most useful first: <folder>/plan.parquet
@@ -27,7 +27,7 @@ import requests
 
 from listing_archive_index import GAP, allowed, refused
 
-BASE = "https://data.commoncrawl.org/"; BATCH = 250; HOUSE = r"(?:\u00a3|&pound;|\\u00a3|price\"?\s*:\s*\"?)\s?(?:[3-9]\d|\d{3}),?\d{3}(?!\d)|\u00a3\s?\d,\d{3},\d{3}"
+BASE = "https://data.commoncrawl.org/"; BATCH = 250; MOST = 4000; HOUSE = r"(?:\u00a3|&pound;|\\u00a3|price\"?\s*:\s*\"?)\s?(?:[3-9]\d|\d{3}),?\d{3}(?!\d)|\u00a3\s?\d,\d{3},\d{3}"
 AUCTION = r"auction|hammer|suttonkersh|strettons|sdlp|bidx|pattinson"; SALE = r"(?i)for-?sale|/sales?/|propert(?:y|ies)|/buy|residential|listing|details"
 
 
@@ -68,7 +68,7 @@ def carry(D, old):
 
 
 def read(D, most=10 ** 9):
-    D = Path(D); P = pd.read_parquet(D / "plan.parquet"); (D / "text").mkdir(exist_ok=True); web = requests.Session(); web.headers["User-Agent"] = "research-client/1.0"; allowed(); last, t0, n = 0., time.time(), 0; seen, sells = Counter(), Counter(); H = D / "have.parquet"; have = {(r[0], r[1]): r[2:] for r in pd.read_parquet(H).itertuples(index=False, name=None)} if H.exists() else {}
+    D = Path(D); P = pd.read_parquet(D / "plan.parquet"); (D / "text").mkdir(exist_ok=True); web = requests.Session(); web.headers["User-Agent"] = "research-client/1.0"; allowed(); last, t0, n, asked = 0., time.time(), 0, 0; seen, sells = Counter(), Counter(); H = D / "have.parquet"; have = {(r[0], r[1]): r[2:] for r in pd.read_parquet(H).itertuples(index=False, name=None)} if H.exists() else {}
 
     def learn(d):                                                                                   # a site with no house price on its first eight pages is not selling homes
         for a, ok in zip(P.agent.iloc[d.row], (d.text + d.ld + d.meta).str.contains(HOUSE)):
@@ -77,8 +77,8 @@ def read(D, most=10 ** 9):
         to = D / "text" / f"{b // BATCH:04d}.parquet"
         if to.exists():
             learn(pd.read_parquet(to)); continue
-        if n >= most:
-            break
+        if n >= most or asked + BATCH > MOST:
+            print(f"{asked:,} asked for: enough for one day"); break
         out = []
         for r in P.iloc[b:b + BATCH].itertuples():
             if seen[r.agent] >= 8 and not sells[r.agent]:
@@ -86,7 +86,7 @@ def read(D, most=10 ** 9):
             if (r.warc_filename, r.warc_record_offset) in have:
                 out.append((r.Index, *have[r.warc_filename, r.warc_record_offset])); continue
             for k in range(6):
-                time.sleep(max(0, last + GAP - time.time())); last = time.time()
+                time.sleep(max(0, last + GAP - time.time())); last = time.time(); asked += 1
                 try:
                     q = web.get(BASE + r.warc_filename, headers={"Range": f"bytes={r.warc_record_offset}-{r.warc_record_offset + r.warc_record_length - 1}"}, timeout=60); c = q.status_code
                 except requests.RequestException:

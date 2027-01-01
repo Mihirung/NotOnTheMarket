@@ -45,7 +45,23 @@ sighting in the same half-year. Too few to settle it. Within 6 months of the las
 
 Price cuts need the pages themselves. `listing_archive_pages.py` reads them, `listing_archive_facts.py` finds the asking price and status, and
 `listing_price_cut_test.py` is the test, written before any page was read. On 60 trial pages the price beside the address matched the one given to search
-engines each time both were there (5), and on the first 951 pages read for the test again each time (102). Reading goes on from 1 January 2027.
+engines each time both were there (5), and on the first 951 pages read for the test again each time (102). Reading goes on, at half the speed, from 2 January 2027.
+
+## Price cuts and agents from the pages themselves: provisional
+
+On 1 January 2027 the archive refused us again after about 5,000 pages, so this is every home seen with two agents and a random half of the homes seen in two
+months or more. The comparisons were fixed before any page was read (`listing_price_cut_test.py`); the full set decides. All of these homes were still
+for sale when last seen, so they sell far more often than homes in general (3.5% in a year). Each group is set against homes seen over the same time, last seen in the same half-year.
+
+| Last seen for sale | Homes | Sold within 12 months | Like homes | Gap, 95% range (points) |
+|---|---|---|---|---|
+| asking price cut, against unchanged | 61 | 60.7% | 41.6% | +4 to +35 |
+| cut by 5% or more | 28 | 60.7% | 41.8% | 0 to +38 |
+| moved to another agent, against one agent | 21 | 33.3% | 52.8% | -40 to +1 |
+| asked for more than it was worth, dearest third against cheapest | 71 | 38.0% | 48.1% | -31 to +11 |
+| under offer with no sale in six months, against for sale: the year after | 116 | 15.5% | 15.7% | -8 to +8 |
+
+Within 6 months a cut made no clear difference (41.9% against 35.8%, -9 to +21). Six homes had their price raised: too few to read.
 
 ## Why it is not in the live score
 
