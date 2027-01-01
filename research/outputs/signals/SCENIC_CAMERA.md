@@ -37,7 +37,7 @@ The hour and the weather of each photograph are not known.
 
 `gridimage_geo.tsv.gz` was fetched once, by script, on 1 January 2027 from data.geograph.org.uk/dumps/. The site offers the file to the public and it is openly licensed, but its robots.txt asks
 automated tools not to enter that folder, and Claude had read that before fetching it. That was Claude's mistake, not a decision of the user's. Do not fetch from there by script again: a person should
-download the file by hand. Whether to keep this copy, and the results and beauty model that rest on it, is the user's to decide.
+download the file by hand. The user was told and chose, on 1 January 2027, to keep this copy and the results built on it.
 
 ## Licences
 
