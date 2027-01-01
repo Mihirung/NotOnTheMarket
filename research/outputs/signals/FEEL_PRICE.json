@@ -1,0 +1,488 @@
+{
+ "sales": 4695116,
+ "postcodes": 987222,
+ "per_step": {
+  "beauty": {
+   "size_held": [
+    4.62,
+    4.45,
+    4.81
+   ],
+   "and_crowding_held": [
+    1.66,
+    1.46,
+    1.87
+   ],
+   "and_old_views_held": [
+    -0.13,
+    -0.3,
+    0.02
+   ]
+  },
+  "beauty_mean": {
+   "size_held": [
+    5.13,
+    4.96,
+    5.34
+   ],
+   "and_crowding_held": [
+    1.52,
+    1.23,
+    1.75
+   ],
+   "and_old_views_held": [
+    -0.53,
+    -0.77,
+    -0.32
+   ]
+  },
+  "stands_over_500": {
+   "size_held": [
+    0.79,
+    0.69,
+    0.89
+   ],
+   "and_crowding_held": [
+    0.68,
+    0.59,
+    0.78
+   ],
+   "and_old_views_held": [
+    0.61,
+    0.52,
+    0.7
+   ]
+  },
+  "stands_over_2k": {
+   "size_held": [
+    0.51,
+    0.37,
+    0.63
+   ],
+   "and_crowding_held": [
+    0.47,
+    0.34,
+    0.59
+   ],
+   "and_old_views_held": [
+    0.47,
+    0.34,
+    0.58
+   ]
+  },
+  "backed": {
+   "size_held": [
+    0.38,
+    0.27,
+    0.52
+   ],
+   "and_crowding_held": [
+    -0.07,
+    -0.17,
+    0.07
+   ],
+   "and_old_views_held": [
+    -0.29,
+    -0.4,
+    -0.16
+   ]
+  },
+  "arms": {
+   "size_held": [
+    -0.7,
+    -0.86,
+    -0.54
+   ],
+   "and_crowding_held": [
+    -0.49,
+    -0.64,
+    -0.33
+   ],
+   "and_old_views_held": [
+    -0.54,
+    -0.7,
+    -0.37
+   ]
+  },
+  "look_down": {
+   "size_held": [
+    1.28,
+    1.18,
+    1.38
+   ],
+   "and_crowding_held": [
+    1.4,
+    1.3,
+    1.5
+   ],
+   "and_old_views_held": [
+    1.35,
+    1.25,
+    1.44
+   ]
+  },
+  "clear_ahead": {
+   "size_held": [
+    0.19,
+    0.09,
+    0.28
+   ],
+   "and_crowding_held": [
+    0.2,
+    0.12,
+    0.3
+   ],
+   "and_old_views_held": [
+    0.11,
+    0.01,
+    0.2
+   ]
+  },
+  "ridges": {
+   "size_held": [
+    1.28,
+    1.19,
+    1.38
+   ],
+   "and_crowding_held": [
+    0.4,
+    0.32,
+    0.49
+   ],
+   "and_old_views_held": [
+    -0.18,
+    -0.26,
+    -0.08
+   ]
+  },
+  "far": {
+   "size_held": [
+    1.62,
+    1.52,
+    1.72
+   ],
+   "and_crowding_held": [
+    0.89,
+    0.8,
+    0.99
+   ],
+   "and_old_views_held": [
+    0.06,
+    -0.01,
+    0.13
+   ]
+  },
+  "seen": {
+   "size_held": [
+    1.55,
+    1.41,
+    1.68
+   ],
+   "and_crowding_held": [
+    1.15,
+    1.0,
+    1.27
+   ],
+   "and_old_views_held": [
+    0.3,
+    0.22,
+    0.38
+   ]
+  },
+  "sky": {
+   "size_held": [
+    0.2,
+    0.11,
+    0.27
+   ],
+   "and_crowding_held": [
+    0.19,
+    0.11,
+    0.26
+   ],
+   "and_old_views_held": [
+    0.13,
+    0.04,
+    0.21
+   ]
+  },
+  "sky_varies": {
+   "size_held": [
+    0.57,
+    0.49,
+    0.65
+   ],
+   "and_crowding_held": [
+    0.49,
+    0.41,
+    0.57
+   ],
+   "and_old_views_held": [
+    0.32,
+    0.23,
+    0.4
+   ]
+  },
+  "height_sd": {
+   "size_held": [
+    1.03,
+    0.93,
+    1.21
+   ],
+   "and_crowding_held": [
+    0.36,
+    0.27,
+    0.48
+   ],
+   "and_old_views_held": [
+    0.02,
+    -0.08,
+    0.13
+   ]
+  },
+  "water": {
+   "size_held": [
+    2.87,
+    2.71,
+    3.07
+   ],
+   "and_crowding_held": [
+    2.62,
+    2.42,
+    2.82
+   ],
+   "and_old_views_held": [
+    1.72,
+    1.51,
+    1.92
+   ]
+  },
+  "opensea": {
+   "size_held": [
+    1.98,
+    1.81,
+    2.18
+   ],
+   "and_crowding_held": [
+    1.72,
+    1.54,
+    1.91
+   ],
+   "and_old_views_held": [
+    0.77,
+    0.6,
+    0.93
+   ]
+  },
+  "shore_near": {
+   "size_held": [
+    2.07,
+    1.91,
+    2.25
+   ],
+   "and_crowding_held": [
+    1.75,
+    1.59,
+    1.95
+   ],
+   "and_old_views_held": [
+    0.77,
+    0.64,
+    0.93
+   ]
+  },
+  "shore_far": {
+   "size_held": [
+    0.97,
+    0.84,
+    1.1
+   ],
+   "and_crowding_held": [
+    0.88,
+    0.76,
+    1.0
+   ],
+   "and_old_views_held": [
+    0.06,
+    -0.06,
+    0.18
+   ]
+  },
+  "rise": {
+   "size_held": [
+    1.22,
+    1.09,
+    1.39
+   ],
+   "and_crowding_held": [
+    1.06,
+    0.93,
+    1.22
+   ],
+   "and_old_views_held": [
+    0.66,
+    0.54,
+    0.8
+   ]
+  },
+  "shore_log": {
+   "size_held": [
+    2.74,
+    2.54,
+    2.96
+   ],
+   "and_crowding_held": [
+    2.37,
+    2.16,
+    2.59
+   ],
+   "and_old_views_held": [
+    1.17,
+    0.99,
+    1.39
+   ]
+  },
+  "sweep": {
+   "size_held": [
+    1.88,
+    1.72,
+    2.06
+   ],
+   "and_crowding_held": [
+    1.61,
+    1.44,
+    1.8
+   ],
+   "and_old_views_held": [
+    0.69,
+    0.56,
+    0.83
+   ]
+  },
+  "framed": {
+   "size_held": [
+    1.59,
+    1.45,
+    1.76
+   ],
+   "and_crowding_held": [
+    1.37,
+    1.24,
+    1.55
+   ],
+   "and_old_views_held": [
+    0.59,
+    0.48,
+    0.71
+   ]
+  },
+  "built250": {
+   "size_held": [
+    -2.7,
+    -2.89,
+    -2.54
+   ],
+   "and_crowding_held": [
+    -0.07,
+    -0.26,
+    0.08
+   ],
+   "and_old_views_held": [
+    0.84,
+    0.68,
+    0.98
+   ]
+  },
+  "built_seen": {
+   "size_held": [
+    -2.83,
+    -3.03,
+    -2.68
+   ],
+   "and_crowding_held": [
+    -0.43,
+    -0.63,
+    -0.28
+   ],
+   "and_old_views_held": [
+    0.74,
+    0.59,
+    0.89
+   ]
+  },
+  "wood250": {
+   "size_held": [
+    0.59,
+    0.52,
+    0.67
+   ],
+   "and_crowding_held": [
+    -0.21,
+    -0.27,
+    -0.13
+   ],
+   "and_old_views_held": [
+    -0.27,
+    -0.34,
+    -0.19
+   ]
+  },
+  "wood_seen": {
+   "size_held": [
+    0.82,
+    0.75,
+    0.89
+   ],
+   "and_crowding_held": [
+    -0.06,
+    -0.14,
+    0.01
+   ],
+   "and_old_views_held": [
+    -0.22,
+    -0.3,
+    -0.15
+   ]
+  },
+  "homes_300": {
+   "size_held": [
+    -5.54,
+    -5.79,
+    -5.29
+   ],
+   "and_crowding_held": [
+    -1.69,
+    -2.13,
+    -1.29
+   ],
+   "and_old_views_held": [
+    -0.94,
+    -1.32,
+    -0.54
+   ]
+  }
+ },
+ "tenths_within_sector_vs_middle_pct": {
+  "bottom tenth": 0.26,
+  "10 to 30": 0.1,
+  "30 to 45": 0.13,
+  "55 to 70": 0.05,
+  "70 to 90": 0.52,
+  "top tenth": 2.2
+ },
+ "unseen_squares": {
+  "old": 0.2205,
+  "with_beauty": 0.2216,
+  "with_all": 0.2194,
+  "with_beauty less old": [
+   0.00109,
+   -4e-05,
+   0.00238
+  ],
+  "with_all less old": [
+   -0.00116,
+   -0.00183,
+   -0.00057
+  ]
+ }
+}
