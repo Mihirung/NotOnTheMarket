@@ -1,9 +1,9 @@
-"""Likeness home by home: each home's own 360 degree scene and own house facts, with its postcode's facts for the rest, boiled down to 46 small numbers in four parts.
+"""Likeness home by home: each home's own 360 degree scene and own house facts, with its postcode's facts for the rest, boiled down to 52 small numbers in five parts.
 
 sample <dir>     own facts for one standing home a street name (to learn from) and 200,000 homes at random (the yardstick)     -> <dir>/own_sample.parquet
 fit    <dir>     alike_parts.py's model, learnt home by home                                                                -> outputs/national/alike_homes.npz
 test   <dir>     the same test on names it has not seen                                                                     -> outputs/signals/ALIKE_HOMES.json
-code   <dir> <want.npy> <out>   the 46 numbers for each wanted home (sorted property numbers)                              -> <out>_c.npy, <out>_ok.npy, <out>_row.npy (row in points.parquet)
+code   <dir> <want.npy> <out>   the 52 numbers for each wanted home (sorted property numbers)                              -> <out>_c.npy, <out>_ok.npy, <out>_row.npy (row in points.parquet)
 
 Usage: PYTHONPATH=research/src python research/src/alike_homes.py <step> ...
 """
@@ -67,7 +67,7 @@ def setup(d):
 
 def test(d):
     X, cols, kn, s, bg, P, _ = setup(d); R = Q.trial(X, P, s, bg, "every name"); res = {}
-    for nme, w in (("equal", np.ones(4)),) + tuple((p, np.eye(4)[i]) for i, p in enumerate(Q.PARTS)): t = Q.rate(R, w); res[nme] = {str(k): v for k, v in t.to_dict("index").items()}; say(nme, t.to_string())
+    for nme, w in (("equal", np.ones(len(Q.PARTS))),) + tuple((p, np.eye(len(Q.PARTS))[i]) for i, p in enumerate(Q.PARTS)): t = Q.rate(R, w); res[nme] = {str(k): v for k, v in t.to_dict("index").items()}; say(nme, t.to_string())
     OUT.write_text(json.dumps(res, indent=1))
 
 
@@ -79,7 +79,7 @@ def fit(d):
 
 
 def encode(m, V):
-    """Raw facts -> the 46 numbers, as stored."""
+    """Raw facts -> the 52 numbers, as stored."""
     o = []
     X = np.column_stack([A.gauss(V[:, j], m["knots"][j]) for j in range(V.shape[1])]).astype(np.float32)
     for p in Q.PARTS: o.append((X[:, m["part"] == p] - m[f"{p}_mu"]) @ m[f"{p}_T"])
@@ -115,14 +115,14 @@ def parts_of(Z):
     i = np.cumsum([0] + list(Q.DIMS.values())); return {p: (Z[:, i[k]:i[k + 1]].astype(np.float32) - 128) / STEP for k, p in enumerate(Q.PARTS)}
 
 
-def match(m, Z, E, w=(1, 1, 1, 1)):
+def match(m, Z, E, w=(1, 1, 1, 1, 1.6)):
     z, e = parts_of(Z), parts_of(E); return sum(w[k] * A.score(z[p], e[p], m[f"{p}_psi"]) for k, p in enumerate(Q.PARTS))
 
 
 def yours(d, homes, *bands):
     """Leave one of the user's places out, give the others as examples, and see how high it comes among homes drawn at random from the whole country."""
     m = dict(np.load(MODEL)); nm, V = places(d, homes, *bands); E = encode(m, V); o = pd.read_parquet(d + "/own_sample.parquet"); o = o[o.random]; R, _ = rest(o.postcode.to_numpy()); Z = encode(m, np.hstack([o[[c for c in o.columns if ":" in c]].to_numpy(np.float32), R])); np.save(d + "/random_codes.npy", Z); np.save(d + "/places_codes.npy", E); json.dump(nm, open(d + "/places_names.json", "w")); mine = [nm.index(k) for k in ("fort", "trelissick", "cotehele", "tr36rb") if k in nm]; res = {}
-    for w, lab in (((1, 1, 1, 1), "all four parts"), ((1, 0, 0, 0), "view"), ((0, 1, 0, 0), "setting"), ((0, 0, 1, 0), "home"), ((0, 0, 0, 1), "climate")):
+    for w, lab in (((1, 1, 1, 1, 1.6), "all parts"),) + tuple((tuple(np.eye(len(Q.PARTS))[i]), p) for i, p in enumerate(Q.PARTS)):
         for i in mine:
             e = E[[k for k in mine if k != i]]; q = float((match(m, Z, e, w) >= match(m, E[[i]], e, w)[0]).mean()); one = [float((match(m, Z, E[[k]], w) >= match(m, E[[i]], E[[k]], w)[0]).mean()) for k in mine if k != i]; res[f"{lab}: {nm[i]}"] = dict(top_share=round(q, 5), from_one_example=[round(v, 5) for v in one]); say(lab, nm[i], "comes in the top", f"{q:.2%}", "given the other", len(mine) - 1, "; given one of them", [f"{v:.1%}" for v in one])
     old = json.loads(OUT.read_text()) if OUT.exists() else {}; old["yours"] = res; OUT.write_text(json.dumps(old, indent=1))

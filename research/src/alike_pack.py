@@ -2,7 +2,7 @@
 
 read <dir>          one pass over the national views        -> <dir>/pack.npz
 write <dir> <out>   the page's files:
-   p/<AREA>.bin     postcodes as examples: a JSON header line {pc:[...]}, then planes of bytes, one value a postcode: 25 likeness, 9 facts, main outlook, easting and northing / 10 m (2 bytes each, high first), then where its drawing is: group, row (2 bytes)
+   p/<AREA>.bin     postcodes as examples: a JSON header line {pc:[...]}, then planes of bytes, one value a postcode: 29 likeness, 9 facts, main outlook, easting and northing / 10 m (2 bytes each, high first), then where its drawing is: group, row (2 bytes), then the last metre of easting x 16 and of northing
    c/<k>.bin        homes, in 120 groups of alike homes: header {own, line, pc: joined by "|"}, then the same planes, then chance x 1000, type, predicted price (2 bytes), others likely to sell in the postcode
    v/<k><a|b>.bin   the same homes' views in the same order, halved: heights 7 x 120 (bands hidden behind nearer ones left out), what stands there (4 x 120, two to a byte), water 2 x 120
    sample.bin       4,000 homes at random, as in p/, to measure "closer than" against
@@ -23,7 +23,7 @@ import alike_homes as H
 import alike_parts as Q
 import scene as S
 
-KEEP = {"view": 7, "setting": 9, "home": 5, "climate": 4}; NK = sum(KEEP.values()); GROUPS = 120; say = H.say
+KEEP = {"view": 7, "setting": 9, "home": 5, "climate": 4, "age": 4}; NK = sum(KEEP.values()); GROUPS = 120; say = H.say
 off = np.cumsum([0] + list(Q.DIMS.values())); USE = np.concatenate([np.arange(off[i], off[i] + KEEP[p]) for i, p in enumerate(Q.PARTS)])
 RC = ["near:km_sea", "feel:homes_300", "feel:wood250", "feel:built250", "feel:stands_over_500"]
 
@@ -88,7 +88,7 @@ def write(d, out, homes, *bands):
     for a, t in g.groupby("area"):
         k = t.i.to_numpy(); pc = t.postcode.str.split(" ", expand=True); ds = []; last = None
         for o, q in zip(pc[0], pc[1]): ds.append(q if o == last else o + " " + q); last = o
-        s += put(f"p/{a}.bin", json.dumps({"pc": "|".join(ds)}).encode() + b"\n" + planes(Z[k], F[k], face[k][:, None], two(xy[k, 0] / 10), two(xy[k, 1] / 10), np.array([WHERE.get(q, (255, 0))[0] for q in t.postcode], np.uint8)[:, None], two(np.array([WHERE.get(q, (255, 0))[1] for q in t.postcode]))))
+        s += put(f"p/{a}.bin", json.dumps({"pc": "|".join(ds)}).encode() + b"\n" + planes(Z[k], F[k], face[k][:, None], two(np.floor(xy[k, 0] / 10)), two(np.floor(xy[k, 1] / 10)), np.array([WHERE.get(q, (255, 0))[0] for q in t.postcode], np.uint8)[:, None], two(np.array([WHERE.get(q, (255, 0))[1] for q in t.postcode])), (np.floor(xy[k, 0]) % 10 * 16 + np.floor(xy[k, 1]) % 10).astype(np.uint8)[:, None]))
     say("postcode files", s / 1e6, "MB")
     rng = np.random.default_rng(4); k = i_all(rng, want, ok); put("sample.bin", json.dumps({"n": len(k)}).encode() + b"\n" + planes(Z[k], F[k], face[k][:, None], two(xy[k, 0] / 10), two(xy[k, 1] / 10)))
     nm, R = H.places(d, homes, *bands); E = np.clip(H.encode(m, R)[:, USE] // 4, 0, 63); FF = facts(R, [str(q) for q in m["cols"]]); J = {h["key"]: h for h in json.load(open(homes))}; T = json.load(open(d + "/web/try.json")); pl = {}

@@ -32,6 +32,7 @@ const View = (() => {
           const s = Math.max(.5, Math.min(7, 6 / d * DEG)), am = Math.min(2.4 / d * DEG, 5); if (other !== 2) { const t = Math.min(1, Math.abs(near === i0 ? .5 - f0 : f0 - .5) * 2), lowr = near === i0 ? a1 : a0; e = A[k][near] - Math.max(0, A[k][near] - Math.max(lowr, -13)) * Math.pow(1 - t, 2.2) * .85; } e += am * ((vn(az / s, k * 9 + 2) - .62) * 1.25 + (vn(az / s * 3.1, k * 9 + 5) - .5) * .42 + (vn(az / s * 9, k * 9 + 7) - .5) * .18);
         } else if (k >= 4) e += (vn(az * (k === 6 ? 1.1 : 2.2), k * 5) - .5) * (k === 6 ? .10 : .13) + (vn(az * 7, k * 5 + 1) - .5) * .05;
         else e += (vn(az * 1.3, k * 5) - .5) * Math.min(.5, .5 / d * DEG);
+        if (k >= 4 && wh[near] !== null && a0 <= wh[i0] + .12 && a1 <= (wh[i1] === null ? a1 : wh[i1] + .12)) e = Math.min(e, wh[near]) - .25;      // open water out to the horizon: no land to draw
         const r0 = row(e);
         for (let r = r0; r < H; r++) {
           const ang = up - (r + .5) / px, dr = e - ang; let R, G, B, K = 1;
@@ -43,7 +44,7 @@ const View = (() => {
               if (d < 500) { const wid = Math.max(.9, Math.min(26, 9 / d * DEG)), t = (az / wid + h2(k, 5) * 3) % 1, st = 2.7 / d * DEG, s = ((dr - roof) / st), sf = s - Math.floor(s), c = (t * 4) % 1; if (s < 2.2 && sf > .22 && sf < .68 && c > .3 && c < .7 && t > .06 && t < .94) { const g = (c > .47 && c < .53) || (sf > .43 && sf < .47) ? .8 : .30; R = .55 * g + .28 * (1 - g) * .6; G = .6 * g + .33 * (1 - g) * .6; B = .66 * g + .4 * (1 - g) * .6; } }
             }
           } else if (cl === 2 && dr < 16 / d * DEG) {
-            K = 2; const s = Math.max(.34, 2.2 / d * DEG), v = .50 + .62 * vn(az / s, ang / s * 1.15) * (1 - Math.min(.45, dr / (26 / d * DEG))) + .34 * (vn(az / s * 3.3, ang / s * 3.6) - .5) + .22 * (vn(az / s * 9, ang / s * 10) - .5), g = h2(Math.floor(az / (6 / d * DEG)), k); R = (.27 + .08 * g) * v; G = (.385 + .05 * g) * v; B = .165 * v;
+            K = 2; const s = Math.max(.34, Math.min(3.4, 2.2 / d * DEG)), v = .48 + .56 * vn(az / s, ang / s * 1.15) * (1 - Math.min(.45, dr / (26 / d * DEG))) + .40 * (vn(az / s * 3.1, ang / s * 3.5) - .5) + .34 * (vn(az / s * 8, ang / s * 9) - .5) + (d < 60 ? .26 * (vn(az * 6, ang * 6.6) - .5) : 0), g = h2(Math.floor(az / (6 / d * DEG)), k); R = (.27 + .08 * g) * v; G = (.385 + .05 * g) * v; B = .165 * v;
           } else {
             const far = k >= 3, fld = far ? h2(Math.floor(az / Math.max(.8, 120 / d * DEG) + vn(az, k)), Math.floor(dr / Math.max(.10, 14 / d * DEG) + k * 7)) : .5, t1 = vn(az * (k < 2 ? 2.6 : 5), ang * (k < 2 ? 5 : 11)) - .5, t2 = vn(az * 16, ang * 26) - .5, v = .98 + .14 * t1 + (k < 3 ? .10 * t2 : .05 * t2) - (k === 0 ? .12 * Math.min(1, dr / 14) : 0);
             R = (.46 + .13 * (fld - .5) * 2 * (far ? 1 : 0)) * v; G = (.565 + .045 * (fld - .5) * 2 * (far ? 1 : 0)) * v; B = (.285 + .05 * (fld - .5) * (far ? 1 : 0)) * v;

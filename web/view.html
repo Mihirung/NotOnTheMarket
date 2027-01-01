@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>View from the window</title>
+<meta name="claude:search" content="The drawn 360 degree view from one home's upstairs windows">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<style>
+:root{--bg:#F5F3EC;--card:#FFFEFA;--ink:#20282E;--muted:#5C666B;--line:#D9D6CB;--go:#2F6F62;--tint:#E3ECE7}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171C1F;--card:#1F262A;--ink:#EEF0EC;--muted:#A3ADB0;--line:#343D42;--go:#7CC0AF;--tint:#1F2E2C;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#171C1F;--card:#1F262A;--ink:#EEF0EC;--muted:#A3ADB0;--line:#343D42;--go:#7CC0AF;--tint:#1F2E2C;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif;display:flex;flex-direction:column}
+header,.facts{padding:14px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}h1{margin:0;font-size:24px;line-height:1.2;font-weight:800}header p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+#pan{position:relative;flex:1 1 auto;min-height:220px;max-height:min(68vh,760px);overflow-x:auto;overflow-y:hidden;background:#A9C6DF;cursor:grab;scrollbar-width:thin;touch-action:pan-x pan-y}#pan.held{cursor:grabbing}#pan:focus-visible{outline:3px solid var(--go);outline-offset:-3px}
+.ring{position:relative;height:100%;width:max-content;display:flex}.ring canvas{display:block;height:100%;width:auto;max-width:none}.ring i{position:absolute;top:8px;transform:translateX(-50%);padding:1px 7px;border-radius:4px;background:rgba(255,255,255,.76);color:#20282E;font-style:normal;font-weight:600;font-size:14px;line-height:20px;pointer-events:none}
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}.facts b{font-weight:600}.facts span{color:var(--muted)}.facts a,button{color:var(--go);font-weight:600}
+button{font:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer}
+@media (max-width:640px){#pan{max-height:300px}}
+footer{padding:0 max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left));color:var(--muted);font-size:14px;max-width:100ch}
+</style>
+</head>
+<body>
+<header><h1 id="title">View from the window</h1><p id="note" role="status">Drawing the view</p></header>
+<div id="pan" tabindex="0" role="img" aria-label="The drawn view all the way round. Scroll or drag sideways to look round"></div>
+<div class="facts" id="facts"></div>
+<footer>Drawn from the national laser survey and Ordnance Survey maps. Heights, distances, water, trees and buildings are measured. Roof shapes, tree crowns, field patterns and clouds are drawn in. Contains OS and Environment Agency data © Crown copyright 2026.</footer>
+<script src="view_draw.js"></script>
+<script src="view.js"></script>
+</body>
+</html>

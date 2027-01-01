@@ -18,12 +18,12 @@ import alike as A
 
 MODEL = Path("research/outputs/national/alike_parts.npz"); OUT = Path("research/outputs/signals/ALIKE_PARTS.json"); say = A.say
 HOME = {"house:" + c for c in ("sun_jun", "sun_evening_jun", "sun_equinox", "sun_dec", "garden_clear", "plot_open", "light_front", "light_back", "light_both", "storeys", "height", "depth_m", "road_m", "garden", "n_houses")} | {"grain:near_size", "grain:near_long", "grain:gap"} | {"stock:" + c for c in ("bungalows", "flats", "terraced", "semis", "detached", "beds_1_2", "beds_4_plus", "built_pre1919", "built_1919_44", "built_1945_64", "built_1965_82", "built_1983_99", "built_2000_09", "built_2010_16")}
-PARTS = ("view", "setting", "home", "climate"); DIMS = dict(view=16, setting=16, home=10, climate=4)
+PARTS = ("view", "setting", "home", "climate", "age"); DIMS = dict(view=16, setting=16, home=10, climate=4, age=6)      # age: when it was built, listing, conservation area; split from home after alike_human.py
 OUTLOOK = re.compile(r"\b(marine|cliff|cliffs|beach|sea|seaview|harbour|quay|quayside|esplanade|promenade|seafront|shore|coast|coastguard|bay|strand|haven|river|riverside|waterside|wharf|canal|lake|lakeside|mill|bridge|ferry|hill|hillside|mount|mountain|heights|ridge|ridgeway|cliffe|scar|fell|down|downs|vale|valley|dale|dell|combe|coombe|moor|moorland|heath|common|view|prospect|bellevue|belvedere|panorama|wood|woods|woodland|woodside|forest|copse|spinney|park|meadow|meadows|green|castle|church|fields?|marsh|island|point|head|top|bank|brow|beacon|tower)\b")
 
 
 def part(c):
-    g = c.split(":")[0]; return None if g == "people" else "climate" if g == "climate" else "home" if c in HOME else "view" if g in ("scene", "feel", "house") else "setting"
+    g = c.split(":")[0]; return None if g == "people" else "age" if g == "heritage" or c.startswith("stock:built") or c == "stock:one_period" else "climate" if g == "climate" else "home" if c in HOME else "view" if g in ("scene", "feel", "house") else "setting"
 
 
 def names(d):
