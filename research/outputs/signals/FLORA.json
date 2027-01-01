@@ -1,0 +1,72 @@
+{
+ "photos": 107913,
+ "fits": {
+  "before": 0.571,
+  "with_planting": 0.602,
+  "planting_4km_away": 0.571,
+  "planting_around": 0.597,
+  "planting_ahead": 0.595,
+  "winter_green_only": 0.585,
+  "planting_alone": 0.542
+ },
+ "with_planting over before": [
+  0.031,
+  0.027,
+  0.036
+ ],
+ "planting_4km_away over before": [
+  -0.001,
+  -0.001,
+  0.0
+ ],
+ "with_planting over planting_4km_away": [
+  0.032,
+  0.028,
+  0.036
+ ],
+ "winter_green_only over before": [
+  0.014,
+  0.012,
+  0.016
+ ],
+ "planting_ahead over before": [
+  0.024,
+  0.021,
+  0.028
+ ],
+ "measures": {
+  "summer_60": 0.23,
+  "typical_60": 0.194,
+  "winter_60": 0.151,
+  "ever_60": 0.167,
+  "fades_60": 0.035,
+  "green_60": -0.054,
+  "mix_winter_60": -0.145,
+  "mix_summer_60": -0.263,
+  "summer_250": 0.148,
+  "typical_250": 0.137,
+  "winter_250": 0.118,
+  "ever_250": 0.157,
+  "fades_250": -0.003,
+  "green_250": -0.101,
+  "mix_winter_250": -0.07,
+  "mix_summer_250": -0.187,
+  "summer_1000": 0.063,
+  "typical_1000": 0.105,
+  "winter_1000": 0.107,
+  "ever_1000": 0.14,
+  "fades_1000": -0.056,
+  "green_1000": -0.073,
+  "mix_winter_1000": -0.031,
+  "mix_summer_1000": -0.084,
+  "ahead_near_winter": 0.145,
+  "ahead_near_summer": 0.245,
+  "ahead_near_fade": 0.089,
+  "ahead_mid_winter": 0.102,
+  "ahead_mid_summer": 0.083,
+  "ahead_mid_fade": -0.036,
+  "ahead_far_winter": 0.084,
+  "ahead_far_summer": 0.031,
+  "ahead_far_fade": -0.064
+ }
+}

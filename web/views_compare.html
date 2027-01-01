@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!-- Comparison page for drawn views (draw_view.py). The data goes in at DATA when the page is built; addresses never go in this file. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Views like Fort House</title>
+<meta name="claude:search" content="Side-by-side panoramas drawn from laser survey data: the view from Fort House in St Mawes stays pinned at the top while the views from other houses scroll beneath it at the same scale. Drag any view to look all the way round. Each has a few measured facts. A house view comparison, panorama viewer, or viewshed gallery.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1a1c);--ink:light-dark(#12252a,#e8f0ef);--soft:light-dark(#4d6268,#a3b6b8);--sea:light-dark(#0f4c5c,#0b3540);--line:light-dark(#d5dfe0,#274046);--hot:light-dark(#b8321f,#ff8a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(var(--pin,300px) + 12px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Cabin,"Gill Sans","Trebuchet MS",sans-serif;overflow-x:clip}
+header,main,footer,.in{padding-inline:max(16px,calc((100vw - 1320px)/2))}
+header{background:var(--sea);color:#fff;padding-block:26px 18px}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0 0 10px;text-wrap:balance}
+header p{margin:0;max-width:66ch;color:#d9e9ec}
+.bar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:16px}
+.bar div{display:flex;gap:6px}
+button,.bar a{font:600 16px/1 Cabin,"Gill Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid #ffffff66;background:none;color:#fff;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
+button[aria-pressed=true]{background:#fff;color:#0f4c5c;border-color:#fff}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#pin{position:sticky;top:0;z-index:5;background:var(--sea);color:#fff;padding-bottom:10px;box-shadow:0 6px 14px #0003}
+#pin .facts{color:#d9e9ec}#pin .facts b{color:#fff}
+.v h3{font-size:20px;line-height:1.2;margin:0;padding:10px 0 6px;display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
+.v h3 span{font-weight:400;font-size:16px;opacity:.8}
+.v h3 a{margin-left:auto;font-weight:400;font-size:16px;color:inherit;padding:6px 0}
+.pano{position:relative;overflow:hidden;border-radius:3px;background-color:#9dbdd6;background-repeat:repeat-x;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.pano:active{cursor:grabbing}
+.pano i{position:absolute;top:6px;font-style:normal;font-size:13px;line-height:1.1;white-space:nowrap;transform:translateX(-50%);color:#0c2530;background:#ffffffc9;padding:2px 5px;border-radius:2px;pointer-events:none}
+.pano i::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:var(--h);background:#0c2530aa}
+.pano u{position:absolute;bottom:4px;text-decoration:none;font-size:13px;color:#fff;transform:translateX(-50%);text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}
+.facts{display:grid;grid-template-columns:repeat(6,1fr);gap:2px 18px;margin:8px 0 0;padding:0;font-size:14px;line-height:1.3;color:var(--soft)}
+.facts b{display:block;font-size:18px;color:var(--ink)}
+.facts div.far b{color:var(--hot)}
+section h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:34px 0 4px}
+section>p{margin:0 0 6px;max-width:68ch;color:var(--soft)}
+main .v{padding:6px 0 22px;border-bottom:1px solid var(--line)}
+footer{padding-block:26px 48px;color:var(--soft);font-size:15px}footer p{max-width:76ch;margin:0 0 10px}footer a{color:inherit}
+@media(max-width:800px){.facts{grid-template-columns:repeat(3,1fr)}#pin .facts{display:none}.v h3{font-size:18px}}
+</style></head><body>
+<header><h1>The view from Fort House, and from the others</h1>
+<p>Every view is drawn the same way from the official laser survey, from the top-floor window, at high tide. Fort House stays at the top as you scroll. Drag any view to look round.</p>
+<div class="bar"><div role="group" aria-label="How much to show"><button id="w60" data-w="60">60°</button><button id="w120" data-w="120">120°</button><button id="w180" data-w="180">180°</button></div><div><a href="#yours">Places you named</a><a href="#matches">My matches</a></div></div></header>
+<div id="pin"><div class="in" id="fort"></div></div>
+<main><section id="yours"><h2>Places you named</h2><p>My search missed all three. Each frames a narrow piece of water between trees: 6° to 39° of it, against 113° at Fort House. I was searching for wide water.</p><div></div></section>
+<section id="matches"><h2>The ten my search picked</h2><p>Figures in red are far from Fort House’s.</p><div></div></section></main>
+<footer><p>Roofs, hedges and trees near each house are real shapes from the survey, flown up to 2022, so a tree felled or a house built since will be wrong. The colours of fields, woods and sand come from satellite pictures. Walls, leaves, waves and clouds are drawn in. Nobody has checked the views on the spot.</p>
+<p>Survey: © Environment Agency. Maps: contains OS data © Crown copyright and database right 2026. Both under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence</a>. Colours: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Addresses: contains HM Land Registry data © Crown copyright and database right 2026.</p></footer>
+<script>
+{
+const DATA=/*DATA*/[];
+const UP=9,TALL=26,$=s=>document.querySelector(s),N=['N','NE','E','SE','S','SW','W','NW'];
+let span=innerWidth<700?60:120; try{span=+localStorage.getItem('span')||span}catch{}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),F=DATA[0];
+const km=m=>m==null?'none':m<1000?Math.round(m/50)*50+' m':(m/1000).toFixed(1)+' km';
+const rows=[['open','Open, not blocked close by',d=>d.open+'°',d=>Math.abs(d.open-F.open)>45],['water','With water in sight',d=>d.water+'°',d=>Math.abs(d.water-F.water)>45],['shore','Typical distance to land across the water',d=>km(d.shore),d=>d.shore==null||d.shore/F.shore>2.5||F.shore/d.shore>2.5],['eye','Window above the sea',d=>Math.round(d.eye)+' m',d=>Math.abs(d.eye-F.eye)>20],['homes','Addresses within 300 m',d=>d.homes,d=>d.homes>2*F.homes||d.homes<F.homes/2],['ever','Land within 1 km that stays green all winter',d=>d.ever+'%',d=>Math.abs(d.ever-F.ever)>30]];
+const card=d=>`<article class="v" data-k="${esc(d.key)}"><h3>${esc(d.name)} <span>${esc(d.sub)}</span><a href="https://www.google.com/maps/search/?api=1&query=${d.lat},${d.lon}">Map</a></h3><div class="pano" tabindex="0" role="img" aria-label="Drawn view from ${esc(d.name)}. Use the left and right arrow keys to look round." style="background-image:url(${esc(d.key)}.webp)"></div>${d.why?`<p style="margin:8px 0 0;max-width:72ch">${esc(d.why)}</p>`:''}<div class="facts">${rows.map(r=>`<div class="${d!==F&&d.group=='matches'&&r[3](d)?'far':''}"><b>${r[2](d)}</b>${r[1]}</div>`).join('')}</div></article>`;
+$('#fort').innerHTML=card(F); for(const g of['yours','matches'])$(`#${g}>div`).innerHTML=DATA.filter(d=>d.group==g).map(card).join('');
+const V=[...document.querySelectorAll('.v')].map(el=>{const d=DATA.find(q=>q.key==el.dataset.k);return{d,p:el.querySelector('.pano'),c:d.look}});
+const near=(a,c)=>((a-c+540)%360)-180;
+function draw(v){const w=v.p.clientWidth;if(!w)return;const k=w/span,h=Math.min(TALL*k,innerHeight*(v.d===F?.29:.6)),y=h<TALL*k?-Math.min(2.5*k,TALL*k-h):0;v.p.style.height=h+'px';v.p.style.backgroundSize=`${360*k}px ${TALL*k}px`;v.p.style.backgroundPosition=`${-(v.c-span/2)*k}px ${y}px`;
+ let s='',used=[];for(let a=0;a<360;a+=45){const o=near(a,v.c);if(Math.abs(o)<span/2-1)s+=`<u style="left:${w/2+o*k}px">${N[a/45]}</u>`}
+ for(const q of v.d.sight){const o=near(q.az,v.c);if(Math.abs(o)>span/2-3)continue;const x=w/2+o*k,b=(q.name.length*6.6+14)/2;if(x-b<2||x+b>w-2||used.some(u=>Math.abs(u[0]-x)<u[1]+b+4))continue;used.push([x,b]);const t=(UP-q.el)*k+y-26;s+=`<i style="left:${x}px;--h:${Math.max(t,4)}px">${esc(q.name)}</i>`}
+ v.p.innerHTML=s}
+const all=()=>{V.forEach(draw);document.documentElement.style.setProperty('--pin',$('#pin').offsetHeight+'px');document.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.w==span))};
+for(const v of V){let x0=null,c0;v.p.addEventListener('pointerdown',e=>{x0=e.clientX;c0=v.c;v.p.setPointerCapture(e.pointerId)});v.p.addEventListener('pointermove',e=>{if(x0==null)return;v.c=(c0-(e.clientX-x0)*span/v.p.clientWidth+720)%360;draw(v)});for(const t of['pointerup','pointercancel'])v.p.addEventListener(t,()=>x0=null);
+ v.p.addEventListener('keydown',e=>{const s={ArrowLeft:-10,ArrowRight:10}[e.key];if(s){e.preventDefault();v.c=(v.c+s+360)%360;draw(v)}})}
+document.querySelectorAll('[data-w]').forEach(b=>b.addEventListener('click',()=>{span=+b.dataset.w;try{localStorage.setItem('span',span)}catch{}all()}));
+let wide=0;const ro=new ResizeObserver(()=>{if(innerWidth!=wide){wide=innerWidth;all()}});ro.observe(document.body);all();
+}
+</script></body></html>
