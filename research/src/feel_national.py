@@ -51,7 +51,7 @@ def homes(model, mapgrid, out, per=3):
                 q = slice(a, a + 50000); M = F.measure(p[q, 0], p[q, 1], (h.eye_up - h.ground).to_numpy()[q], near[q], np.broadcast_to(dirs, (len(p[q]), 12)), G); around = (M + np.roll(M, -6, 1) + np.roll(M, -3, 1) + np.roll(M, 3, 1)) / 4
                 X = np.concatenate([np.broadcast_to(np.c_[c3, c1][q][:, None], (len(M), 12, 2)), around, M], 2).reshape(-1, len(COLS)); s = m.predict(X, num_threads=4).reshape(-1, 12); b = s.argmax(1); r = np.arange(len(M))
                 parts.append(pd.DataFrame(np.c_[s.max(1), s.mean(1), b * 30., M[r, b]].astype(np.float32), columns=["beauty", "beauty_mean", "best_dir"] + KEEP))
-            o = pd.concat([h[["row", "x", "y", "postcode"]], pd.concat(parts, ignore_index=True)], axis=1); o["homes_300"], o["homes_1km"] = c3.astype(np.int32), c1.astype(np.int32); o.to_parquet(out / f.name); n += len(h)
+            o = pd.concat([h[["row", "x", "y", "postcode"]], pd.concat(parts, ignore_index=True)], axis=1); o["homes_300"], o["homes_1km"] = c3.astype(np.int32), c1.astype(np.int32); fl = o.columns[o.dtypes == np.float32]; o[fl] = o[fl].round(2); o.to_parquet(out / f.name, compression="zstd", index=False); n += len(h)
             if i % 100 == 99: print(i + 1, "of", len(fs), "squares", n, "homes", round(time.time() - t), "s", flush=True)
     print("done", n, "homes", round(time.time() - t), "s")
 

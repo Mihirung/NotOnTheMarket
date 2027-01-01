@@ -43,4 +43,4 @@ These are averages for the place. They cannot see the light on the day of the ph
 ## Limits
 
 The score is for a photo near the home, not the view from it, and the photo may face another way: links are weaker here than they would be from the window. Ratings date from 2015 or before.
-"Commanding" cannot be judged from a photo of the area. Scenery is not price and not sale timing: both still to be tested.
+"Commanding" is tested in SCENIC_CAMERA.md, from where the camera stood and which way it faced (this page first said, wrongly, that it could not be). Scenery is not price and not sale timing: both still to be tested.

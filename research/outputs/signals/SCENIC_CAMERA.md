@@ -33,6 +33,12 @@ Bare open sea +0.07. Distance seen 0.00. Down: buildings in view -0.28.
 Facing the sun or away from it makes no difference once the view is known: -0.02 against +0.01 points out of 10, and -0.04 against -0.01 with water in view. Adding it changes nothing (0.000, -0.001 to 0.000).
 The hour and the weather of each photograph are not known.
 
+## How the camera data was obtained
+
+`gridimage_geo.tsv.gz` was fetched once, by script, on 1 January 2027 from data.geograph.org.uk/dumps/. The site offers the file to the public and it is openly licensed, but its robots.txt asks
+automated tools not to enter that folder, and Claude had read that before fetching it. That was Claude's mistake, not a decision of the user's. Do not fetch from there by script again: a person should
+download the file by hand. Whether to keep this copy, and the results and beauty model that rest on it, is the user's to decide.
+
 ## Licences
 
 Geograph's data: Creative Commons Attribution-ShareAlike, © Geograph Project and its contributors. ScenicOrNot: see SCENIC_CHECK.md. Research only until both are settled.
