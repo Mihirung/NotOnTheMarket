@@ -9,6 +9,7 @@ timing   sellers 6 to 18 months after 1 January 2017 and 2018 (not yet listed on
 
 Usage: python feel_test.py price [steps]|timing     writes outputs/signals/FEEL_PRICE.json, FEEL_LATE.json
 """
+import gc
 import json
 import sys
 from multiprocessing import get_context
@@ -57,8 +58,9 @@ def price():
     # the most beautiful tenth of postcodes inside each sector, against the middle
     n = pd.Series(s.beauty).groupby(sec).rank(pct=True).to_numpy(); X = np.column_stack([D, C] + [dm(((n > a) & (n <= b)).astype(float)) for a, b in ((0, .1), (.1, .3), (.3, .45), (.55, .7), (.7, .9), (.9, 1.01))]); beta = np.linalg.lstsq(X, yd, rcond=None)[0][-6:]; res["tenths_within_sector_vs_middle_pct"] = dict(zip(["bottom tenth", "10 to 30", "30 to 45", "55 to 70", "70 to 90", "top tenth"], np.round(100 * (np.exp(beta) - 1), 2).tolist())); say(res["tenths_within_sector_vs_middle_pct"])
     if "steps" in sys.argv:                                     # only the first part, with the second part's earlier figures kept
-        old = json.loads((OUT / "FEEL_PRICE.json").read_text()); old.update(res); (OUT / "FEEL_PRICE.json").write_text(json.dumps(old, indent=1)); return
-    unseen(s, res)
+        f = OUT / "FEEL_PRICE.json"; old = json.loads(f.read_text()) if f.exists() else {}; old.update(res); f.write_text(json.dumps(old, indent=1)); return
+    (OUT / "FEEL_PRICE.json").write_text(json.dumps(res, indent=1))                       # kept even if the next part is stopped
+    del full, D, C, V, X, G, gy; gc.collect(); unseen(s, res)
 
 
 def unseen(s, res):
