@@ -31,7 +31,7 @@ difference in price for one typical step (one standard deviation) up in the meas
 | Distance to land across the water | +2.7% | +2.4% | +1.2% (+1.0 to +1.4) |
 | Ground built on within 250 m | -2.7% | -0.1% | +0.8% (+0.7 to +1.0) |
 | Open sea in view | +2.0% | +1.7% | +0.8% (+0.6 to +0.9) |
-| Width of view with land across the water, 0.8 to 8 km off | +2.1% | +1.8% | +0.8% (+0.6 to +0.9) |
+| Width of view with land across the water, within 8 km | +2.1% | +1.8% | +0.8% (+0.6 to +0.9) |
 | Buildings in view | -2.8% | -0.4% | +0.7% (+0.6 to +0.9) |
 | Beauty score | +4.6% | +1.7% | -0.1% (-0.3 to +0.0) |
 
