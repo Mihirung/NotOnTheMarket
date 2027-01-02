@@ -1,0 +1,30 @@
+{
+ "sales": 400000,
+ "facts we hold": {
+  "average_miss": 0.18185,
+  "typical_miss": 0.12892
+ },
+ "another home's planting": {
+  "average_miss": 0.17834,
+  "typical_miss": 0.12919
+ },
+ "own planting": {
+  "average_miss": 0.17813,
+  "typical_miss": 0.1284
+ },
+ "another home's planting less facts we hold": [
+  -0.00351,
+  -0.01073,
+  0.001
+ ],
+ "own planting less facts we hold": [
+  -0.00372,
+  -0.00979,
+  0.00017
+ ],
+ "own planting less another home's planting": [
+  -0.00021,
+  -0.00119,
+  0.00111
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "homes": 39110,
+ "links_a_home": 5.82,
+ "share of links right": {
+  "a home at random": 0.584,
+  "same number of rooms": 0.626,
+  "floor area and rooms": 0.636,
+  "width and depth only": 0.587,
+  "outside shape, windows and storeys": 0.613,
+  "all of it": 0.645
+ },
+ "told apart (0.5 is a coin toss, 1 is certain)": {
+  "kitchen open to the living room": {
+   "share": 0.28,
+   "outside": 0.616,
+   "outside and rooms": 0.661
+  },
+  "a second bathroom": {
+   "share": 0.56,
+   "outside": 0.902,
+   "outside and rooms": 0.902
+  },
+  "bathroom reached from a bedroom": {
+   "share": 0.07,
+   "outside": 0.734,
+   "outside and rooms": 0.749
+  },
+  "a bedroom reached through the living room": {
+   "share": 0.15,
+   "outside": 0.579,
+   "outside and rooms": 0.592
+  },
+  "storeroom": {
+   "share": 0.29,
+   "outside": 0.631,
+   "outside and rooms": 0.657
+  }
+ }
+}

@@ -1,0 +1,242 @@
+{
+ "building, weight 0.5, 1 given": {
+  "before": [
+   0.6192,
+   0.0334,
+   0.212
+  ],
+  "after": [
+   0.6209,
+   0.0338,
+   0.2142
+  ],
+  "gain_over_error": [
+   4.8,
+   1.2,
+   3.3
+  ],
+  "names": 960
+ },
+ "building, weight 0.5, 3 given": {
+  "before": [
+   0.6702,
+   0.0419,
+   0.2593
+  ],
+  "after": [
+   0.6725,
+   0.0429,
+   0.2624
+  ],
+  "gain_over_error": [
+   9.3,
+   2.3,
+   3.9
+  ],
+  "names": 959
+ },
+ "building, weight 1.0, 1 given": {
+  "before": [
+   0.6192,
+   0.0334,
+   0.212
+  ],
+  "after": [
+   0.6216,
+   0.0334,
+   0.214
+  ],
+  "gain_over_error": [
+   3.7,
+   0.1,
+   2.1
+  ],
+  "names": 960
+ },
+ "building, weight 1.0, 3 given": {
+  "before": [
+   0.6702,
+   0.0419,
+   0.2593
+  ],
+  "after": [
+   0.6736,
+   0.0426,
+   0.2626
+  ],
+  "gain_over_error": [
+   7.3,
+   1.1,
+   2.8
+  ],
+  "names": 959
+ },
+ "building, weight 1.6, 1 given": {
+  "before": [
+   0.6192,
+   0.0334,
+   0.212
+  ],
+  "after": [
+   0.6215,
+   0.0325,
+   0.213
+  ],
+  "gain_over_error": [
+   2.5,
+   -1.4,
+   0.8
+  ],
+  "names": 960
+ },
+ "building, weight 1.6, 3 given": {
+  "before": [
+   0.6702,
+   0.0419,
+   0.2593
+  ],
+  "after": [
+   0.6737,
+   0.0415,
+   0.2623
+  ],
+  "gain_over_error": [
+   5.0,
+   -0.5,
+   1.9
+  ],
+  "names": 959
+ },
+ "building alone": {
+  "1": {
+   "auc": 0.5558,
+   "top1": 0.0153,
+   "top10": 0.1415
+  },
+  "3": {
+   "auc": 0.5942,
+   "top1": 0.0193,
+   "top10": 0.1726
+  }
+ },
+ "building with guessed rooms, weight 0.5, 1 given": {
+  "before": [
+   0.6192,
+   0.0334,
+   0.212
+  ],
+  "after": [
+   0.6215,
+   0.0339,
+   0.2144
+  ],
+  "gain_over_error": [
+   5.9,
+   1.6,
+   3.4
+  ],
+  "names": 960
+ },
+ "building with guessed rooms, weight 0.5, 3 given": {
+  "before": [
+   0.6702,
+   0.0419,
+   0.2593
+  ],
+  "after": [
+   0.6729,
+   0.0429,
+   0.263
+  ],
+  "gain_over_error": [
+   10.1,
+   2.2,
+   4.2
+  ],
+  "names": 959
+ },
+ "building with guessed rooms, weight 1.0, 1 given": {
+  "before": [
+   0.6192,
+   0.0334,
+   0.212
+  ],
+  "after": [
+   0.6224,
+   0.0336,
+   0.2148
+  ],
+  "gain_over_error": [
+   4.6,
+   0.5,
+   2.7
+  ],
+  "names": 960
+ },
+ "building with guessed rooms, weight 1.0, 3 given": {
+  "before": [
+   0.6702,
+   0.0419,
+   0.2593
+  ],
+  "after": [
+   0.6742,
+   0.0422,
+   0.2643
+  ],
+  "gain_over_error": [
+   8.0,
+   0.4,
+   3.8
+  ],
+  "names": 959
+ },
+ "building with guessed rooms, weight 1.6, 1 given": {
+  "before": [
+   0.6192,
+   0.0334,
+   0.212
+  ],
+  "after": [
+   0.6224,
+   0.0321,
+   0.2134
+  ],
+  "gain_over_error": [
+   3.2,
+   -2.0,
+   1.1
+  ],
+  "names": 960
+ },
+ "building with guessed rooms, weight 1.6, 3 given": {
+  "before": [
+   0.6702,
+   0.0419,
+   0.2593
+  ],
+  "after": [
+   0.6742,
+   0.0412,
+   0.2627
+  ],
+  "gain_over_error": [
+   5.6,
+   -0.9,
+   2.0
+  ],
+  "names": 959
+ },
+ "building with guessed rooms alone": {
+  "1": {
+   "auc": 0.5625,
+   "top1": 0.0171,
+   "top10": 0.1477
+  },
+  "3": {
+   "auc": 0.5998,
+   "top1": 0.0197,
+   "top10": 0.1756
+  }
+ }
+}

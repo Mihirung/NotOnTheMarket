@@ -23,7 +23,7 @@ OUTLOOK = re.compile(r"\b(marine|cliff|cliffs|beach|sea|seaview|harbour|quay|qua
 
 
 def part(c):
-    g = c.split(":")[0]; return None if g == "people" else "age" if g == "heritage" or c.startswith("stock:built") or c == "stock:one_period" else "climate" if g == "climate" else "home" if c in HOME else "view" if g in ("scene", "feel", "house") else "setting"
+    g = c.split(":")[0]; return None if g == "people" else "building" if g == "building" else "age" if g == "heritage" or c.startswith("stock:built") or c == "stock:one_period" else "climate" if g == "climate" else "home" if c in HOME else "view" if g in ("scene", "feel", "house") else "setting"
 
 
 def names(d):

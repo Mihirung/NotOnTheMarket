@@ -1,14 +1,14 @@
 /* Homes like these: the search runs in the browser.
    index.json  the model, the centres of 120 groups of alike homes, named places
-   p/AREA.bin  every postcode as an example;  c/K.bin  the homes of one group;  v/Ka.bin, v/Kb.bin  their views   (research/src/alike_pack.py)
+   p/AREA.bin  every house whose building we are sure of, by postcode, to use as an example;  c/K.bin  the homes of one group;  v/Ka.bin, v/Kb.bin  their views   (research/src/alike_pack.py)
    Likeness of home z to examples e1..en: how much likelier z is if it comes from the same kind of place as they do than if it is any home,
-   summed over the numbers of each part (view, setting, house, climate) and weighted by the sliders. */
+   summed over the numbers of each part (view, setting, plot, climate, period, the building itself) and weighted by the sliders. */
 {
-const $ = i => document.getElementById(i), PARTS = ["view", "setting", "home", "climate", "age"], SHOW = [0, 1, 4, 2, 3], LABEL = {view:"View", setting:"Setting", age:"Period", home:"House", climate:"Climate"}, MILE = 160.934;
-const NOTE = {view:"what you see from the windows, all the way round", setting:"how it stands in the land, water, planting, streets and crowding", age:"when it was built, listed buildings, conservation areas", home:"size, plot, light and garden", climate:"sun, rain, frost and wind"};
+const $ = i => document.getElementById(i), PARTS = ["view", "setting", "home", "climate", "age", "building"], SHOW = [0, 1, 5, 2, 4, 3], LABEL = {view:"View", setting:"Setting", age:"Period", home:"Plot", climate:"Climate", building:"House"}, MILE = 160.934;
+const NOTE = {view:"what you see from the windows, all the way round", setting:"how it stands in the land, water, planting, streets and crowding", age:"how old the area is, listed buildings, conservation areas", home:"garden, light and how the homes here are laid out", building:"its shape, size, type and age, and the rooms it probably has", climate:"sun, rain, frost and wind"};
 const TYPES = ["Detached", "Semi-detached", "Terraced", "Flat"], money = v => v >= 1000 ? "£" + (v / 1000).toFixed(2).replace(/0$/, "") + "m" : "£" + v + "k", esc = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const WORDS = ["almost none", "a little", "less", "normal", "more", "much more", "most of all"], WT = [0, .25, .5, 1, 1.6, 2.5, 4];
-const S = {ex:[], w:[3, 3, 3, 3, 4], top:0, low:0, type:"", chance:0, where:"", miles:25, hide:new Set()};
+const S = {ex:[], w:[3, 3, 3, 3, 4, 2], top:0, low:0, type:"", chance:0, where:"", miles:25, hide:new Set()};
 let IX, PSI, CUT = [], SAMPLE, run = 0, shown = 12, hits = [], at = null, seen = 0;
 const gz = f => fetch(f).then(r => { if (!r.ok) throw new Error(r.status); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); }), memo = (o, k, f) => o[k] ||= f().catch(e => { delete o[k]; throw e; });
 const P = {}, C = {}, V = {};
@@ -16,9 +16,13 @@ const P = {}, C = {}, V = {};
 /* ---- reading the files ---- */
 function open(buf, n, extra) {
   const B = new Uint8Array(buf), e = B.indexOf(10), h = JSON.parse(new TextDecoder().decode(B.subarray(0, e))), N = n(h); let o = e + 1; const pl = k => { const r = []; for (let i = 0; i < k; i++) { r.push(B.subarray(o, o + N)); o += N; } return r; }, two = () => { const [a, b] = pl(2), r = new Uint16Array(N); for (let i = 0; i < N; i++) r[i] = a[i] << 8 | b[i]; return r; };
-  const q = {h, N, z:pl(CUT[PARTS.length]), f:pl(9), face:pl(1)[0], e:two(), n:two()}; if (extra === 2) Object.assign(q, {g:pl(1)[0], r:two(), m:pl(1)[0]}); else if (extra) Object.assign(q, {p:pl(1)[0], t:pl(1)[0], v:two(), m:pl(1)[0]}); return q;
+  const q = {h, N, z:pl(CUT[PARTS.length]), f:pl(9), face:pl(1)[0], e:two(), n:two()}; if (extra) Object.assign(q, {p:pl(1)[0], t:pl(1)[0], v:two(), m:pl(1)[0]}); return q;
 }
-const area = a => memo(P, a, () => gz("p/" + a + ".bin").then(b => { let list; const q = open(b, h => { let o = ""; list = h.pc.split("|").map(s => { const i = s.indexOf(" "); if (i < 0) return o + " " + s; o = s.slice(0, i); return s; }); return list.length; }, 2); q.at = new Map(list.map((s, i) => [s, i])); return q; }));
+const area = a => memo(P, a, () => gz("p/" + a + ".bin").then(buf => {
+  const B = new Uint8Array(buf), e = B.indexOf(10), h = JSON.parse(new TextDecoder().decode(B.subarray(0, e))), line = h.line.split("|"), own = h.own.split("|"), M = line.length, N = own.length; let o = e + 1, out = "";
+  const pl = (k, n) => Array.from({length:k}, () => { const r = B.subarray(o, o + n); o += n; return r; }), two = n => { const [a, b] = pl(2, n); return i => a[i] << 8 | b[i]; }, pc = h.pc.split("|").map(s => { const i = s.indexOf(" "); if (i < 0) return out + " " + s; out = s.slice(0, i); return s; });
+  const q = {pc, line, own, zp:pl(IX.parts.setting + IX.parts.climate + IX.parts.age, M), fp:pl(5, M), e:two(M), n:two(M), count:pl(1, M)[0], zh:pl(IX.parts.view + IX.parts.home + IX.parts.building, N), water:pl(1, N)[0], face:pl(1, N)[0], dx:two(N), dy:two(N), g:pl(1, N)[0], r:two(N), held:pl(1, N)[0]};
+  q.at = new Map(pc.map((s, i) => [s, i])); q.first = new Uint32Array(M + 1); for (let i = 0; i < M; i++) q.first[i + 1] = q.first[i] + q.count[i]; return q; }));
 const group = k => memo(C, k, () => gz("c/" + k + ".bin").then(b => { const q = open(b, h => (h.own = h.own.split("|"), h.line = h.line.split("|"), h.pc = h.pc.split("|")).length, true); q.k = k; return q; }));
 const views = k => memo(V, k, () => gz("v/" + k + ".bin").then(b => new Uint8Array(b)));
 async function viewOf(k, i) {
@@ -58,7 +62,7 @@ const turned = (v, face) => { const k = Math.round(face / 3) - 60, t = r => Uint
 /* the middle of the best stretch: open sky over near things, with water counting most */
 function outlook(v) { const g = Array.from({length:120}, (_, d) => { let m = 0; for (let b = 0; b < 4; b++) m = Math.max(m, v.a[b][d]); return (v.w[0][d] === 255 ? 0 : 1.2) + Math.max(0, Math.min(1, (40 - m) / 12)); }); let best = -1, at = 0; for (let d = 0; d < 120; d++) { let s = 0; for (let j = -24; j <= 24; j++) s += g[(d + j + 120) % 120] * (1 - Math.abs(j) / 30); if (s > best) { best = s; at = d; } } return at * 3; }
 const queue = []; let busy = false;
-async function work() { if (busy) return; busy = true; while (queue.length) { const el = queue.shift(); if (!el.isConnected) continue; try { const v = el.view || (el.view = await el.get()); if (!v) { el.classList.add("none"); const u = el.spot && viewAt(el.spot.e, el.spot.n); if (u) { const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.textContent = "See the view from here"; el.replaceChildren(a); } else el.textContent = "No drawing for this postcode yet."; continue; } el.face = outlook(v); const cv = document.createElement("canvas"), px = el.dataset.px | 0 || 5; View.draw(cv, turned(v, el.face), {px, seed:el.seed || 1}); const box = document.createElement("div"); box.className = "ring"; box.append(cv, ...["N", "NE", "E", "SE", "S", "SW", "W", "NW"].map((n, i) => { const m = document.createElement("i"); m.textContent = n; m.style.left = (((i * 45 - el.face + 180) % 360 + 360) % 360) / 3.6 + "%"; return m; })); el.replaceChildren(box); el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Drawn 360 degree view, main outlook in the middle"); } catch { el.classList.add("none"); el.textContent = "The drawing did not load."; } await new Promise(r => setTimeout(r)); } busy = false; }
+async function work() { if (busy) return; busy = true; while (queue.length) { const el = queue.shift(); if (!el.isConnected) continue; try { const v = el.view || (el.view = await el.get()); if (!v) { el.classList.add("none"); const u = el.spot && viewAt(el.spot.e, el.spot.n); if (u) { const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.textContent = "See this house’s view"; el.replaceChildren(a); } else el.textContent = "Matched on this house’s own view, but its drawing isn’t on this page."; continue; } el.face = outlook(v); const cv = document.createElement("canvas"), px = el.dataset.px | 0 || 5; View.draw(cv, turned(v, el.face), {px, seed:el.seed || 1}); const box = document.createElement("div"); box.className = "ring"; box.append(cv, ...["N", "NE", "E", "SE", "S", "SW", "W", "NW"].map((n, i) => { const m = document.createElement("i"); m.textContent = n; m.style.left = (((i * 45 - el.face + 180) % 360 + 360) % 360) / 3.6 + "%"; return m; })); el.replaceChildren(box); el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Drawn 360 degree view, main outlook in the middle"); } catch { el.classList.add("none"); el.textContent = "The drawing did not load."; } await new Promise(r => setTimeout(r)); } busy = false; }
 const eyes = new IntersectionObserver(L => { for (const l of L) if (l.isIntersecting) { eyes.unobserve(l.target); queue.push(l.target); } work(); }, {rootMargin:"500px"});
 function strip(get, face, seed, px) { const d = document.createElement("div"); d.className = "pan"; d.tabIndex = 0; d.get = get; d.face = face; d.seed = seed; if (px) d.dataset.px = px; eyes.observe(d); return d; }
 
@@ -68,16 +72,28 @@ const viewAt = (e, n) => { if (!VIEWS.length) return null; const la = latlon(e, 
 
 /* ---- examples ---- */
 const tidy = s => { s = s.toUpperCase().replace(/[^A-Z0-9]/g, ""); return s.length > 4 ? s.slice(0, -3) + " " + s.slice(-3) : s; }, hello = t => { $("say").textContent = t; };
-async function byPostcode(s) { const a = (s.match(/^[A-Z]+/) || [""])[0]; if (!IX.area.includes(a) || !s.includes(" ")) return null; const q = await area(a), i = q.at.get(s); return i === undefined ? null : {id:s, name:s, note:"the home nearest the middle of the postcode", z:q.z.map(c => c[i]), f:q.f.map(c => c[i]), face:q.face[i] * 2, e:q.e[i], n:q.n[i], spot:{e:q.e[i] * 10 + (q.m[i] >> 4), n:q.n[i] * 10 + (q.m[i] & 15)}, get:q.g[i] === 255 ? async () => null : () => viewOf(q.g[i], q.r[i])}; }
-async function addPostcode(raw) { const s = tidy(raw); if (!s) return; if (S.ex.some(e => e.id === s)) return hello(s + " is already one of your examples."); hello("Looking up " + s); try { const e = await byPostcode(s); if (!e) return hello(s + " is not a postcode we hold. We cover England and Wales."); S.ex.push(e); hello(""); $("pc").value = ""; changed(); } catch { hello("That did not load. Please try again."); } }
-function place(k) { const p = IX.places[k]; return {id:"place:" + k, name:p.name, note:p.note, z:p.z, f:p.f, face:p.face, e:p.e, n:p.n, get:async () => p.view}; }
+const spotOf = async s => { const a = (s.match(/^[A-Z]+/) || [""])[0]; if (!IX.area.includes(a) || !s.includes(" ")) return null; const q = await area(a), i = q.at.get(s); return i === undefined ? null : {q, i, e:q.e(i), n:q.n(i)}; };
+/* one house: its own view, plot and building, with its postcode's setting, climate and period */
+function house(q, i, k) {
+  const pc = q.pc[i], [own, line] = q.own[k].split("~"), nm = `${own} ${line || q.line[i]}, ${pc}`, C0 = IX.parts, cut = (L, j, n) => L.slice(j, j + n), h = q.zh.map(c => c[k] * 2 + .5), p = q.zp.map(c => c[i]), V = C0.view, H = C0.home, X = C0.setting, K = C0.climate;
+  return {id:`at:${pc}:${q.own[k]}`, name:nm, note:"its own view, plot and building", z:[...cut(h, 0, V), ...cut(p, 0, X), ...cut(h, V, H), ...cut(p, X, K), ...cut(p, X + K, C0.age), ...cut(h, V + H, C0.building)], f:[q.water[k], 255, ...q.fp.map(c => c[i]), 255, 255], face:q.face[k] * 2, spot:q.held[k] ? {e:q.e(i) * 10 + q.dx(k) - 32768, n:q.n(i) * 10 + q.dy(k) - 32768} : null, get:q.g[k] === 255 ? async () => null : () => viewOf(q.g[k], q.r(k)), same:q.g[k] === 255 ? "" : q.g[k] + ":" + q.r(k)};
+}
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+function addHouse(q, i, k) { const e = house(q, i, k); if (S.ex.some(x => x.id === e.id)) return hello(e.name + " is already one of your examples."); S.ex.push(e); hello(""); $("pick").replaceChildren(); $("pc").value = ""; changed(); }
+async function findPostcode(raw, want) {
+  const s = tidy(raw), box = $("pick"); box.replaceChildren(); if (!s) return; hello("Looking up " + s); let r; try { r = await spotOf(s); } catch { return hello("That did not load. Please try again."); }
+  if (!r) return hello(`We can’t yet tie any address in ${s} to its exact building. Try a neighbouring postcode, or pick a home from the results.`);
+  const {q, i} = r, L = []; for (let k = q.first[i]; k < q.first[i + 1]; k++) L.push(k); if (want) { const k = L.find(k => slug(q.own[k].split("~")[0]) === want); if (k !== undefined) return addHouse(q, i, k); }
+  hello(`Which house in ${s}? These are the ${L.length === 1 ? "one" : L.length} we can tie to an exact building.`); box.append(...L.map(k => { const b = document.createElement("button"), [own, line] = q.own[k].split("~"); b.type = "button"; b.textContent = `${own} ${line || q.line[i]}`; b.addEventListener("click", () => addHouse(q, i, k)); return b; })); box.firstChild.focus({preventScroll:true});
+}
+function place(k) { const p = IX.places[k]; return {id:"place:" + k, name:p.name, note:p.note, z:p.z, f:p.f, face:p.face, get:async () => p.view}; }
 function drawEx() {
   $("quick").innerHTML = Object.entries(IX.places).map(([k, p]) => `<button type="button" data-k="${esc(k)}" aria-pressed="${S.ex.some(e => e.id === "place:" + k)}">${esc(p.name)}</button>`).join("");
   const old = new Map([...$("exs").children].map(d => [d.dataset.id, d])); $("exs").replaceChildren(...S.ex.map(e => { if (old.has(e.id)) return old.get(e.id); const d = document.createElement("article"); d.className = "ex"; d.dataset.id = e.id; d.innerHTML = `<header><span><b>${esc(e.name)}</b> <small>${esc(e.note)}</small></span><button class="act" type="button" aria-label="Remove ${esc(e.name)}">Remove</button></header>`; const v = strip(e.get, e.face, 3); v.spot = e.spot; d.append(v); return d; }));
 }
 
 /* ---- the search ---- */
-function passes(q, i) { const v = q.v[i]; if (S.top && v > S.top || S.low && v < S.low || S.type !== "" && q.t[i] !== +S.type || q.p[i] < S.chance) return false; if (at) { const a = q.e[i] - at.e, b = q.n[i] - at.n, r = S.miles * MILE; if (a * a + b * b > r * r) return false; } return !S.hide.has(q.k + ":" + i) && !S.ex.some(e => e.id === q.k + ":" + i); }
+function passes(q, i) { const v = q.v[i]; if (S.top && v > S.top || S.low && v < S.low || S.type !== "" && q.t[i] !== +S.type || q.p[i] < S.chance) return false; if (at) { const a = q.e[i] - at.e, b = q.n[i] - at.n, r = S.miles * MILE; if (a * a + b * b > r * r) return false; } return !S.hide.has(q.k + ":" + i) && !S.ex.some(e => e.id === q.k + ":" + i || e.same === q.k + ":" + i); }
 async function search() {
   const me = ++run; hits = []; seen = 0; if (!S.ex.length) { $("count").textContent = "Add a home you love to begin"; $("prog").textContent = ""; $("list").replaceChildren(); $("more").hidden = true; return; }
   $("count").textContent = "Searching"; const T = learn(S.ex), W = S.w.map(w => WT[w]), order = IX.centre.map((c, k) => [rough(T, c), k]).sort((a, b) => b[0] - a[0]).map(r => r[1]);
@@ -105,14 +121,14 @@ const mapLink = (q, i) => { const [a, b] = latlon(q.e[i] * 10, q.n[i] * 10); ret
 
 /* ---- controls ---- */
 function compare(h) { const B = $("bigin"), L = [...S.ex.map(e => [e.name, e.get, e.face]), [title(h.q, h.i), () => viewOf(h.q.k, h.i), h.q.face[h.i] * 2]].reverse(); B.replaceChildren(...L.flatMap(([n, g, f]) => { const p = document.createElement("p"); p.textContent = n; return [p, strip(g, f, 5, 10)]; }), Object.assign(document.createElement("p"), {className:"note", textContent:"Each strip is the full circle from the upstairs windows, opened at the main outlook. Scroll sideways to look round."})); $("big").showModal(); }
-let wait; const changed = () => { drawEx(); save(); clearTimeout(wait); shown = 12; wait = setTimeout(search, 120); }, save = () => { try { localStorage.setItem("alike", JSON.stringify({ex:S.ex.map(e => e.id), w:S.w, top:S.top, low:S.low, type:S.type, chance:S.chance, where:S.where, miles:S.miles})); } catch {} };
-async function near() { const s = tidy($("where").value); S.where = s; at = null; if (s) { try { at = await byPostcode(s); } catch {} if (!at) { hello(s + " is not a postcode we hold, so results are from anywhere."); } else hello(""); } changed(); }
+let wait; const changed = () => { drawEx(); save(); clearTimeout(wait); shown = 12; wait = setTimeout(search, 120); }, save = () => { try { localStorage.setItem("alike2", JSON.stringify({ex:S.ex.map(e => e.id), w:S.w, top:S.top, low:S.low, type:S.type, chance:S.chance, where:S.where, miles:S.miles})); } catch {} };
+async function near() { const s = tidy($("where").value); S.where = s; at = null; if (s) { try { at = await spotOf(s); } catch {} if (!at) { hello(s + " is not a postcode we hold, so results are from anywhere."); } else hello(""); } changed(); }
 function controls() {
   $("sliders").innerHTML = SHOW.map(j => [PARTS[j], j]).map(([p, j]) => `<div class="sl"><b><label for="w-${p}">${LABEL[p]}</label></b><input type="range" id="w-${p}" min="0" max="6" step="1" value="${S.w[j]}"><output id="o-${p}">${WORDS[S.w[j]]}</output><small>${NOTE[p]}</small></div>`).join("");
   PARTS.forEach((p, j) => $("w-" + p).addEventListener("input", e => { S.w[j] = +e.target.value; $("o-" + p).textContent = WORDS[S.w[j]]; changed(); }));
   const M = [150, 200, 250, 300, 400, 500, 650, 800, 1000, 1250, 1500, 2000, 3000, 5000]; $("top").innerHTML = `<option value="0">Any price</option>` + M.map(v => `<option value="${v}">${money(v)}</option>`).join(""); $("low").innerHTML = $("top").innerHTML;
   for (const k of ["top", "low", "type", "chance", "miles"]) { $(k).value = S[k]; $(k).addEventListener("change", e => { S[k] = k === "type" ? e.target.value : +e.target.value; changed(); }); }
-  $("where").value = S.where; $("where").addEventListener("change", near); $("addform").addEventListener("submit", e => { e.preventDefault(); addPostcode($("pc").value); });
+  $("where").value = S.where; $("where").addEventListener("change", near); $("addform").addEventListener("submit", e => { e.preventDefault(); findPostcode($("pc").value); });
   $("quick").addEventListener("click", e => { const k = e.target.dataset.k; if (!k) return; const i = S.ex.findIndex(x => x.id === "place:" + k); if (i < 0) S.ex.push(place(k)); else S.ex.splice(i, 1); changed(); });
   $("exs").addEventListener("click", e => { const d = e.target.closest(".ex"); if (e.target.closest("button")) { S.ex = S.ex.filter(x => x.id !== d.dataset.id); changed(); } });
   $("list").addEventListener("click", e => { const d = e.target.closest(".home"); if (!d) return; const {q, i} = d.hit, a = e.target.dataset.do; if (e.target.tagName === "CANVAS" || a === "cmp") return compare(d.hit); if (a === "hide") { S.hide.add(d.dataset.id); changed(); } if (a === "add") { S.ex.push({id:d.dataset.id, name:title(q, i), note:"from the results", z:q.z.map(c => c[i]), f:q.f.map(c => c[i]), face:q.face[i] * 2, get:() => viewOf(q.k, i)}); changed(); scrollTo({top:0, behavior:matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth"}); } });
@@ -120,10 +136,14 @@ function controls() {
 }
 async function start() {
   const [ix, sm] = await Promise.all([fetch("index.json").then(r => r.json()), gz("sample.bin")]); IX = ix; PSI = ix.psi; CUT = [0]; for (const p of PARTS) CUT.push(CUT[CUT.length - 1] + ix.parts[p]); SAMPLE = open(sm, h => h.n); IX.fs = SAMPLE.f.map(c => Float32Array.from([...c].filter(v => v !== 255)).sort()); $("nhomes").textContent = ix.homes.toLocaleString("en-GB") + " homes";
-  let o = {}; try { o = JSON.parse(localStorage.getItem("alike") || "{}"); } catch {} for (const k of ["top", "low", "type", "chance", "miles", "where"]) if (o[k] !== undefined) S[k] = o[k]; if (Array.isArray(o.w) && o.w.length === PARTS.length) S.w = o.w; if (S.where) { try { at = await byPostcode(S.where); } catch {} }
-  const from = (location.hash.match(/^#like-([A-Z]{1,2}\d[A-Z\d]?)-(\d[A-Z]{2})$/) || []).slice(1).join(" ");   // a link from the homes map brings its postcode as the one example
-  for (const id of from ? [from] : o.ex && o.ex.length ? o.ex : ["place:fort"]) { if (id.startsWith("place:")) { if (IX.places[id.slice(6)]) S.ex.push(place(id.slice(6))); } else if (/^\d+:\d+$/.test(id)) { const [k, i] = id.split(":").map(Number); try { const q = await group(k); if (i < q.N) S.ex.push({id, name:title(q, i), note:"from the results", z:q.z.map(c => c[i]), f:q.f.map(c => c[i]), face:q.face[i] * 2, get:() => viewOf(k, i)}); } catch {} } else { try { const e = await byPostcode(id); if (e) S.ex.push(e); } catch {} } }
-  controls(); drawEx(); search();
+  let o = {}; try { o = JSON.parse(localStorage.getItem("alike2") || "{}"); } catch {} for (const k of ["top", "low", "type", "chance", "miles", "where"]) if (o[k] !== undefined) S[k] = o[k]; if (Array.isArray(o.w) && o.w.length === PARTS.length) S.w = o.w; if (S.where) { try { at = await spotOf(S.where); } catch {} }
+  const from = location.hash.match(/^#like-([A-Z]{1,2}\d[A-Z\d]?)-(\d[A-Z]{2})(?:-([a-z0-9-]+))?$/);   // the homes map sends a postcode, and the house where it knows it
+  for (const id of from ? [] : o.ex && o.ex.length ? o.ex : ["place:fort"]) {
+    if (id.startsWith("place:")) { if (IX.places[id.slice(6)]) S.ex.push(place(id.slice(6))); }
+    else if (/^\d+:\d+$/.test(id)) { const [k, i] = id.split(":").map(Number); try { const q = await group(k); if (i < q.N) S.ex.push({id, name:title(q, i), note:"from the results", z:q.z.map(c => c[i]), f:q.f.map(c => c[i]), face:q.face[i] * 2, get:() => viewOf(k, i)}); } catch {} }
+    else if (id.startsWith("at:")) { try { const [, pc, own] = id.split(":"), r = await spotOf(pc); if (r) for (let k = r.q.first[r.i]; k < r.q.first[r.i + 1]; k++) if (r.q.own[k] === own) { S.ex.push(house(r.q, r.i, k)); break; } } catch {} }
+  }
+  controls(); drawEx(); search(); if (from) findPostcode(from[1] + from[2], from[3]);
 }
 start().catch(() => { $("count").textContent = "The search did not load. Please reload the page."; });
 }
