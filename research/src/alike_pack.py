@@ -8,7 +8,7 @@ write <dir> <tmp> <out> <homes.json> <bands ...> <plans dir>   the page's files:
    c/<k>.bin        homes likely to sell, in 120 groups of alike homes: header {own, line, pc: joined by "|"}, planes: 34 likeness, 9 facts, main outlook, easting and northing / 10 m, chance x 1000, type, predicted price (2 bytes), others likely to sell in the postcode
    v/<k><a|b>.bin   the same homes' views in the same order, halved: heights 7 x 120 (bands hidden behind nearer ones left out), what stands there (4 x 120, two to a byte), water 2 x 120
    sample.bin       4,000 houses at random, to measure "closer than" against
-   index.json       the model (for the browser to score with), the groups' centres and sizes, the named places
+   index.json       (also on its own: index <dir> <out> <homes.json> <bands ...> <plans dir>) the model (for the browser to score with), the groups' centres and sizes, the named places
 Holds addresses and home-level scores: for a private page only, never the repo.
 """
 import gzip
@@ -106,6 +106,18 @@ def write(d, tmp, out, homes, *bands):
     for key, name, note in NAMED: q = nm.index(key); h = J[key]; pl[key] = {"name": name, "note": note, "z": E[q].tolist() + itself(h, key, d).tolist(), "f": FF[q].tolist(), "face": h["look"], "e": round(h["x"] / 10), "n": round(h["y"] / 10), "view": T[key]}
     json.dump({"parts": KEEP, "psi": [round(float(x), 4) for x in psi], "step": H.STEP, "size": size, "centre": ctr, "homes": int(len(j)), "addresses": int(len(g)), "postcodes": int(g.postcode.nunique()), "area": sorted(g.area.unique()), "places": pl}, open(out / "index.json", "w"), separators=(",", ":"))
 
+def index(d, out, homes, *bands):
+    """index.json from the files already written: each group's size and centre, the counts, and the places in NAMED, all of which homes.json must hold."""
+    out = Path(out); m = dict(np.load(H.MODEL)); psi = np.concatenate([m[p + "_psi"][:KEEP[p]] for p in Q.PARTS] + [np.load(AB.MODEL)["psi"]]); size = []; ctr = []; un = lambda f: gzip.decompress(f.read_bytes())
+    for q in range(GROUPS):
+        b = un(out / f"c/{q}.bin"); e = b.index(b"\n") + 1; n = json.loads(b[:e])["pc"].count("|") + 1; z = np.frombuffer(b, np.uint8, NK * n, e).reshape(NK, n); h = len(un(out / f"v/{q}a.bin")); assert h % (11 * 120) == 0
+        size.append([n, h // (11 * 120)]); ctr.append(np.round(((z * 4. + 2 - 128) / H.STEP * np.sqrt(psi)[:, None]).mean(1), 3).tolist())
+    n_home, n_pc, area = 0, 0, []
+    for f in sorted((out / "p").glob("*.bin")): h = json.loads(un(f).split(b"\n", 1)[0]); area.append(f.stem); n_home += h["own"].count("|") + 1; n_pc += h["pc"].count("|") + 1
+    nm, R = H.places(d, homes, *bands); E = np.clip(H.encode(m, R)[:, USE] // 4, 0, 63); FF = facts(R, [str(q) for q in m["cols"]]); J = {h["key"]: h for h in json.load(open(homes))}; T = json.load(open(d + "/web/try.json")); pl = {}
+    for key, name, note in NAMED: q = nm.index(key); h = J[key]; pl[key] = {"name": name, "note": note, "z": E[q].tolist() + itself(h, key, d).tolist(), "f": FF[q].tolist(), "face": h["look"], "e": round(h["x"] / 10), "n": round(h["y"] / 10), "view": T[key]}
+    json.dump({"parts": KEEP, "psi": [round(float(x), 4) for x in psi], "step": H.STEP, "size": size, "centre": ctr, "homes": sum(a for a, _ in size), "addresses": n_home, "postcodes": n_pc, "area": area, "places": pl}, open(out / "index.json", "w"), separators=(",", ":")); say("index", sum(a for a, _ in size), "homes", n_home, "addresses", n_pc, "postcodes")
+
 
 def itself(h, key, d):
     """A named place's own building, where the national set holds it."""
@@ -114,4 +126,4 @@ def itself(h, key, d):
     return np.clip(AB.encode(b, PLANS)[0] // 4, 0, 63)
 
 
-if __name__ == "__main__": PLANS = sys.argv[3] if sys.argv[1] == "read" else sys.argv.pop(); {"read": read, "write": write}[sys.argv[1]](*sys.argv[2:])
+if __name__ == "__main__": PLANS = sys.argv[3] if sys.argv[1] == "read" else sys.argv.pop(); {"read": read, "write": write, "index": index}[sys.argv[1]](*sys.argv[2:])

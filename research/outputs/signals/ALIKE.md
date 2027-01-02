@@ -36,3 +36,17 @@ so their figures flatter a little. Garden suburbs are the clear weakness: nothin
 The page uses five parts a person can weigh (view, setting, period, house, climate), home by home, cut to 29 numbers of six bits. It looks through the closest groups of homes first: on 80 homes drawn at random it
 found 99% of the true best twelve in the first pass and all of them by the end. Leave-one-out on the four places the user knows, among 197,055 homes at random: Fort House top 0.02%, a house in Restronguet 0.01%,
 Trelissick 0.25%, Cotehele 1.05%. Three of the four are within ten miles of each other, so climate helps.
+
+## Real houses only (2 January 2027)
+The first page matched on the scoring's own guess of which building an address is, and 38% of its homes had less than a 7 in 10 chance of being on the right one. Examples given by postcode used the home nearest its middle.
+Now every home on the page, example or result, is one house tied to its own building by `home_place.py` at a stated chance of .7 or more. Checked against Land Registry's own answers, those are right about 97 times in 100.
+
+| | Before | Now |
+|---|---|---|
+| Homes to find | 551,060 | 378,739 houses (the likeliest to sell in each postcode) |
+| Examples to choose from | one a postcode | 6,017,739 addresses in 862,836 postcodes |
+| Likely sellers we can use | 3.96 million, many on the wrong building | 1.63 million, before one a postcode |
+
+- Left out: flats, and houses we can't yet place. From the homes map, "Homes like this" opens at the exact house for 15% (SW) to 41% (LS) of homes, and otherwise lists its certain neighbours.
+- A sixth part, the building itself, is in the match at half weight: see `LAYOUT.md`.
+- The browser search reads the closest groups first. Against a full search, it finds 99.4% of the true best twelve in its first pass and all of them by the end.
