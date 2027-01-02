@@ -63,7 +63,7 @@ const eyes = new IntersectionObserver(L => { for (const l of L) if (l.isIntersec
 function strip(get, face, seed, px) { const d = document.createElement("div"); d.className = "pan"; d.tabIndex = 0; d.get = get; d.face = face; d.seed = seed; if (px) d.dataset.px = px; eyes.observe(d); return d; }
 
 /* every home's drawing is held on four other pages, cut by latitude (view_store.py) */
-const VIEWS = [];
+const VIEWS = [[5142864, "https://claude.ai/artifact/RcxqNjcfMXWBNt7hFdEqyQ"], [5219278, "https://claude.ai/artifact/Q6fVuECtRyxCXC1jXPYzi4"], [5333035, "https://claude.ai/artifact/MqCWa4FBCLUJ5FAi52Gknw"], [9000000, "https://claude.ai/artifact/DoWC3zo2mv5W2BYSHxsgQQ"]];
 const viewAt = (e, n) => { if (!VIEWS.length) return null; const la = latlon(e, n)[0] * 1e5; return `${(VIEWS.find(v => la < v[0]) || VIEWS[VIEWS.length - 1])[1]}#e-${Math.round(e)}-${Math.round(n)}-p`; };
 
 /* ---- examples ---- */
@@ -121,7 +121,8 @@ function controls() {
 async function start() {
   const [ix, sm] = await Promise.all([fetch("index.json").then(r => r.json()), gz("sample.bin")]); IX = ix; PSI = ix.psi; CUT = [0]; for (const p of PARTS) CUT.push(CUT[CUT.length - 1] + ix.parts[p]); SAMPLE = open(sm, h => h.n); IX.fs = SAMPLE.f.map(c => Float32Array.from([...c].filter(v => v !== 255)).sort()); $("nhomes").textContent = ix.homes.toLocaleString("en-GB") + " homes";
   let o = {}; try { o = JSON.parse(localStorage.getItem("alike") || "{}"); } catch {} for (const k of ["top", "low", "type", "chance", "miles", "where"]) if (o[k] !== undefined) S[k] = o[k]; if (Array.isArray(o.w) && o.w.length === PARTS.length) S.w = o.w; if (S.where) { try { at = await byPostcode(S.where); } catch {} }
-  for (const id of o.ex && o.ex.length ? o.ex : ["place:fort"]) { if (id.startsWith("place:")) { if (IX.places[id.slice(6)]) S.ex.push(place(id.slice(6))); } else if (/^\d+:\d+$/.test(id)) { const [k, i] = id.split(":").map(Number); try { const q = await group(k); if (i < q.N) S.ex.push({id, name:title(q, i), note:"from the results", z:q.z.map(c => c[i]), f:q.f.map(c => c[i]), face:q.face[i] * 2, get:() => viewOf(k, i)}); } catch {} } else { try { const e = await byPostcode(id); if (e) S.ex.push(e); } catch {} } }
+  const from = (location.hash.match(/^#like-([A-Z]{1,2}\d[A-Z\d]?)-(\d[A-Z]{2})$/) || []).slice(1).join(" ");   // a link from the homes map brings its postcode as the one example
+  for (const id of from ? [from] : o.ex && o.ex.length ? o.ex : ["place:fort"]) { if (id.startsWith("place:")) { if (IX.places[id.slice(6)]) S.ex.push(place(id.slice(6))); } else if (/^\d+:\d+$/.test(id)) { const [k, i] = id.split(":").map(Number); try { const q = await group(k); if (i < q.N) S.ex.push({id, name:title(q, i), note:"from the results", z:q.z.map(c => c[i]), f:q.f.map(c => c[i]), face:q.face[i] * 2, get:() => viewOf(k, i)}); } catch {} } else { try { const e = await byPostcode(id); if (e) S.ex.push(e); } catch {} } }
   controls(); drawEx(); search();
 }
 start().catch(() => { $("count").textContent = "The search did not load. Please reload the page."; });

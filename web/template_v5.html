@@ -1056,7 +1056,8 @@ function route(){ const h=(location.hash||"#/").slice(1);
 function nav(cur){
   return [["/","Why Quiet Market","home"],["/search","Where you'd live","search"],
     ["/results","What's out there","results"],["/homes","Homes map","homes"],["/campaign","Your campaign","campaign"]]
-    .map(([p,l,k])=>`<a class="tlink ${cur===k?"on":""}" href="#${p}">${l}</a>`).join("");
+    .map(([p,l,k])=>`<a class="tlink ${cur===k?"on":""}" href="#${p}">${l}</a>`).join("")
+    + `<a class="tlink" href="https://claude.ai/artifact/Ex9YRZnT16xqh7t2btHa6z" target="_blank" rel="noopener">Homes like these</a>`;   // a page of its own: search by example
 }
 
 /* ---------- sector map ---------- */

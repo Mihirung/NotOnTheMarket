@@ -70,3 +70,14 @@ Bristol_City_Council, Somerset_Council, South_Gloucestershire_Council and Wiltsh
 (`home_address.py`, about 5 GB read, 15 minutes). The weekly refresh needs both.
 The size of every plot (`data/plots`, 318 councils) is also left out: `python3 research/src/plot_area.py
 research/src/inspire_councils.json` downloads and measures them again in about half an hour. The weekly refresh needs these too.
+
+## Homes like these, and the view from any home
+
+Two things live outside the main site's page because of its size limit, each on private pages of their own:
+
+- **Homes like these** (`web/alike.html`, `web/alike.js`): search by example. Made by `alike_parts.py`, `alike_homes.py`, then `alike_pack.py`.
+- **Views from the window** (`web/view.html`, `web/view.js`): four pages cut by latitude, about 925,000 drawings each. Made by `view_store.py pick`, then `write` for parts 0 to 3.
+
+Both page scripts and `web/homes.html` hold the four addresses in `VIEWS` (first entry above the home's latitude × 100,000 wins).
+The weekly refresh does **not** remake them: chances and prices in the search, and drawings for homes new to the map, stay as they
+were made on 1 January 2027. A home with no drawing of its own shows the nearest one and says how far away it is.
